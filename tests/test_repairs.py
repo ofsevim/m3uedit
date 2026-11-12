@@ -261,3 +261,74 @@ def test_interchannel_directives_survive_roundtrip():
     result = parser.convert_df_to_m3u(pd.DataFrame(channels))
     assert "https://example.com/a\n#EXTVLCOPT:http-referrer=https://example.com/" in result
     assert result.endswith("https://example.com/b\n#END-OF-PLAYLIST\n")
+
+
+def test_onboarding_url_forwards_referer_and_file_tr_toggle(tmp_path, monkeypatch):
+    from utils.visitor_counter import VisitorCounter
+
+    monkeypatch.setattr(
+        VisitorCounter, "_resolve_path", staticmethod(lambda name: str(tmp_path / name))
+    )
+    instance = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py")).run()
+    assert instance.checkbox(key="quick_c_file_tr") is not None
+
+    instance.session_state.custom_referer = "https://provider.example/"
+    captured = {}
+
+    def fake_fetch(url, **kwargs):
+        captured["headers"] = kwargs.get("headers")
+        return [
+            b"#EXTM3U\n",
+            b'#EXTINF:-1 group-title="TR",Kanal 1\n',
+            b"https://provider.example/live.m3u8\n",
+        ]
+
+    with patch.object(network, "fetch_m3u_source", side_effect=fake_fetch):
+        instance.text_input(key="quick_c_url").set_value("https://provider.example/list.m3u")
+        next(b for b in instance.button if b.key == "quick_c_btn").click().run()
+    assert not instance.exception
+    assert captured["headers"] == {"Referer": "https://provider.example/"}
+    assert len(instance.session_state.data) == 1
+
+
+def test_invalid_inline_channel_does_not_halt_remaining_tabs(app):
+    next(b for b in app.button if b.label == "➕ Kanal Ekle").click().run()
+    next(w for w in app.text_input if w.label == "Kanal Adı *").set_value("Bad Channel")
+    next(w for w in app.text_input if w.label == "Akış URL *").set_value("file:///etc/passwd")
+    next(b for b in app.button if b.label == "Listeye Ekle").click().run()
+    assert not app.exception
+    assert any("HTTP/HTTPS" in err.value for err in app.error)
+    assert app.selectbox(key="player_tab_select_box") is not None
+
+
+def test_make_export_and_logo_edit():
+    from utils.exports import make_export
+    from utils.playlist import CHANNEL_ID, ensure_columns, merge_visible_edits
+
+    original = ensure_columns(
+        pd.DataFrame(
+            [
+                {
+                    "Grup": "A",
+                    "Kanal Adı": "One",
+                    "URL": "https://example.com/1.m3u8",
+                    "LogoURL": "https://example.com/old.png",
+                }
+            ]
+        )
+    )
+    edited = original[["Grup", "Kanal Adı", "URL", "LogoURL", CHANNEL_ID]].copy()
+    edited.loc[0, "LogoURL"] = "https://example.com/new.png"
+    updated = merge_visible_edits(original, original[CHANNEL_ID].tolist(), edited)
+    assert updated.loc[0, "LogoURL"] == "https://example.com/new.png"
+
+    content, filename, mime = make_export(updated, "M3U8")
+    assert filename == "kanallar.m3u8"
+    assert mime == "application/x-mpegurl"
+    assert 'tvg-logo="https://example.com/new.png"' in content
+
+    proxied, p_name, _ = make_export(
+        updated, "VPN Köprüsü M3U", proxy_base_url="http://127.0.0.1:8502/proxy?token=abc"
+    )
+    assert p_name == "vpn_koprusu.m3u"
+    assert "token=abc&url=" in proxied

@@ -8,7 +8,7 @@
 - `utils/security.py`: URL sözdizimi, IP/DNS ve proxy politikası.
 - `utils/network.py`: TLS, yönlendirmeler, doğrulanmış DNS adreslerine bağlantı ve sınırlı okumalar.
 - `utils/proxy_server.py`: tek dinleme portu üzerinde erişim anahtarına göre oturum yönlendirmesi.
-- `utils/player.py`: güvenli HTML/JavaScript oynatıcı üretimi; otomatik üçüncü taraf rölesi yoktur.
+- `utils/player.py`: güvenli HTML/JavaScript oynatıcı üretimi; yerelde oturum proxy'si, yapılandırılmışsa kendi HTTPS reverse proxy'si, uzak HTTPS barındırmada ise varsayılan olarak seçili `PLAYER_CLOUD_PROXY_URL` rölesi kullanılır (kapatılabilir).
 - `utils/exports.py`: yalnızca talep edilen formatın üretilmesi.
 - `utils/config.py`: `.env` ve ortam ayarları. Sürüm `utils.__version__` alanından gelir.
 - `utils/launcher.py` / `bootstrap.py`: paket ve repo başlatıcıları.

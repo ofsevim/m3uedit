@@ -19,6 +19,8 @@ from utils.config import (
     ENABLE_VISITOR_COUNTER,
     PAGE_ICON,
     PAGE_TITLE,
+    USER_AGENT,
+    USER_AGENT_PROFILES,
 )
 
 # --- LOG ---
@@ -50,6 +52,16 @@ from utils.visitor_counter import VisitorCounter
 def get_proxy_server():
     if "proxy_server" not in st.session_state:
         server = LocalProxyServer()
+        try:
+            server.set_proxy_config(
+                upstream_proxy=st.session_state.get("upstream_proxy") or None,
+                custom_user_agent=USER_AGENT_PROFILES.get(
+                    st.session_state.get("selected_ua_profile", ""), USER_AGENT
+                ),
+                custom_referer=st.session_state.get("custom_referer") or None,
+            )
+        except ValueError:
+            pass
         server.start()
         st.session_state.proxy_server = server
     return st.session_state.proxy_server
@@ -82,7 +94,8 @@ def _status_counts(df: pd.DataFrame) -> dict[str, int]:
     return {
         "active": int(statuses.str.contains("✅", na=False).sum()),
         "vpn": int(statuses.str.contains("🌍", na=False).sum()),
-        "error": int(statuses.str.contains("❌", na=False).sum()),
+        "error": int(statuses.str.contains("❌|⏱️|🔒", na=False).sum()),
+        "warning": int(statuses.str.contains("⚠️|🔑|🔀", na=False).sum()),
         "pending": int(statuses.str.contains("Bekliyor", na=False).sum()),
     }
 
@@ -207,6 +220,8 @@ if not st.session_state.data.empty:
         summary_parts.append(f"🌍 <strong>{status_counts['vpn']}</strong> VPN")
     if status_counts["error"]:
         summary_parts.append(f"❌ <strong>{status_counts['error']}</strong> hatalı")
+    if status_counts["warning"]:
+        summary_parts.append(f"⚠️ <strong>{status_counts['warning']}</strong> belirsiz")
 
     active_filters = [
         *(f"Grup: {v}" for v in selected_groups),

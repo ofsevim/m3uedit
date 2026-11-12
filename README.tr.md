@@ -21,7 +21,11 @@ Manuel kurulum: `python -m pip install -e .`, ardından `m3uedit`.
 TLS doğrulaması açık, proxy yalnızca localhost'a bağlı, iç ağ kaynaklarına erişim kapalıdır.
 TV erişimi için ENABLE_LAN_SHARING, özel IPTV kaynakları için ALLOW_PRIVATE_NETWORKS ayrı ayrı açılır.
 Upstream proxy HTTP/HTTPS olmalıdır; SOCKS yerine VPN istemcisinin HTTP portunu kullanın.
-Uzak sunucuda oynatma için HTTPS reverse proxy ayarları gerekir: [dağıtım](docs/DEPLOYMENT.md).
+Uzak sunucuda oynatma için `PROXY_PUBLIC_BASE_URL` / `PROXY_ALLOWED_ORIGIN` ile HTTPS reverse proxy
+yapılandırılabilir; aksi halde uzak HTTPS sayfalarında oynatıcı `PLAYER_CLOUD_PROXY_URL`
+(varsayılan: `https://adentv-canli.netlify.app/proxy`) üzerinden yayın taşır. Yerelde oturum proxy'si
+önceliklidir; bulut rölesi `PLAYER_CLOUD_PROXY_URL=` veya `⚙️ Ağ / Proxy` sekmesinden kapatılabilir:
+[dağıtım](docs/DEPLOYMENT.md).
 
 Geliştirme: `python -m pip install -e ".[dev]"`, `python -m pytest`.
 Testler internete liste veya kimlik bilgisi göndermez. [Güvenlik politikası](SECURITY.md). Lisans: MIT.

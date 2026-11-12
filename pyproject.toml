@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [
-    {name = "M3U Editor Pro Team", email = "support@example.com"}
+    {name = "M3U Editor Pro Team"}
 ]
 keywords = ["iptv", "m3u", "playlist", "editor", "streamlit"]
 classifiers = [
@@ -32,9 +32,6 @@ dependencies = [
 dev = [
     "pytest>=8.0.0,<10.0.0",
     "ruff>=0.12.0,<1.0.0",
-    "black>=23.0.0",
-    "flake8>=6.0.0",
-    "mypy>=1.0.0",
 ]
 
 [project.urls]
@@ -43,35 +40,12 @@ Documentation = "https://github.com/ofsevim/m3uedit/tree/main/docs"
 Repository = "https://github.com/ofsevim/m3uedit"
 "Bug Tracker" = "https://github.com/ofsevim/m3uedit/issues"
 
-[tool.black]
-line-length = 100
-target-version = ['py311']
-include = '\.pyi?$'
-extend-exclude = '''
-/(
-  \.eggs
-  | \.git
-  | \.hg
-  | \.mypy_cache
-  | \.tox
-  | \.venv
-  | build
-  | dist
-)/
-'''
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
-
-[tool.mypy]
-python_version = "3.11"
-warn_return_any = true
-warn_unused_configs = true
-disallow_untyped_defs = false
 
 [project.scripts]
 m3uedit = "utils.launcher:main"

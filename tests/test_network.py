@@ -74,9 +74,7 @@ def test_share_service_cannot_return_another_host():
 def test_paste_rs_rejects_oversized_and_partial_uploads():
     oversized = "#EXTM3U\n" + ("#EXTINF:-1,Ch\nhttps://example.com/1.m3u8\n" * 2000)
     with pytest.raises(ValueError, match="64 KB"):
-        network.create_m3u_link(
-            oversized, user_agent="Test", service="paste.rs", consent=True
-        )
+        network.create_m3u_link(oversized, user_agent="Test", service="paste.rs", consent=True)
 
     partial = MockResponse(b"https://paste.rs/abc")
     partial.status = 206
@@ -98,7 +96,6 @@ def test_catbox_service_returns_verified_files_link():
             consent=True,
         )
     assert link == "https://files.catbox.moe/abc123.m3u"
-
 
 
 def test_fetch_m3u_source_with_headers_and_proxy():
@@ -275,3 +272,15 @@ def test_download_deadline_interrupts_dripping_chunk_header():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_https_to_uppercase_http_redirect_is_blocked():
+    from urllib.request import Request
+
+    handler = network._RedirectHandler(False)
+    request = Request("https://example.com/start")
+    with patch.object(network, "validate_target"):
+        with pytest.raises(ValueError, match="HTTPS"):
+            handler.redirect_request(
+                request, None, 302, "Found", {}, "HTTP://example.com/downgrade"
+            )

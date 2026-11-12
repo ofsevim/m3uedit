@@ -41,5 +41,5 @@ Callback `(completed, total)` çağıran iş parçacığında çalışır.
 `set_m3u_content(content, proxied_content="")` atomik yerel dosyalar yazar.
 Bütün GET/HEAD/OPTIONS rotalarında token zorunludur.
 
-`utils.player.render_live_player(url, height=420, proxy_base_url="", use_proxy=True)` güvenli iframe HTML'i döndürür.
+`utils.player.render_live_player(stream_url, height=420, *, proxy_base_url="", use_proxy=True, cloud_proxy_base_url="", user_agent="", referer="")` güvenli iframe HTML'i döndürür.
 `utils.exports.make_export(frame, format_name, proxy_base_url=None)` `(content, filename, mime)` döndürür.

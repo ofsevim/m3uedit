@@ -9,17 +9,17 @@
 Başlatıcı herhangi bir çalışma dizininden çağrılabilir. `run.bat --check` / `bash run.sh --check`
 kurulumu denetler; eksik ortamı bu modda oluşturmaz.
 
-URL yapıştırın veya dosya seçip **Listeyi Çek ve Tara** düğmesine basın.
-Türkçe filtresi uygun kanal bulamıyorsa filtreyi kapatın. Hatalı yüklemelerde eski liste korunur.
+URL yapıştırın ve **Listeyi İndir ve Aç** düğmesine basın veya dosya yükleyin (liste açıkken üstteki **Yeni liste yükle** bölümünü kullanın).
+Türkçe filtresi uygun kanal bulamıyorsa **🇹🇷 Sadece TR Kanalları** onay kutusunu kapatın. Hatalı yüklemelerde eski liste korunur.
 
-**Kanallar & Düzenle:** filtreleyin, düzenleyin, satır ekleyin/silin ve kaydedin.
+**📋 Kanallar:** filtreleyin, düzenleyin, satır ekleyin/silin ve kaydedin.
 Görünmeyen kanallar, logolar ve M3U metadata'sı korunur.
-**Canlı Oynatıcı:** kanal seçin; akış varsayılan olarak oturuma özel proxy'den geçer.
-**Dışa Aktar & Paylaş:** görünen/tüm listeyi ve formatı seçip **İndirme Dosyasını Hazırla** düğmesine basın.
-**VPN & Yurt Dışı Çözümleri:** HTTP proxy, cihaz profili ve sağlayıcı Referer'ını ayarlayın.
+**▶ Oynatıcı:** kanal seçin; akış yerelde oturuma özel proxy'den, uzak HTTPS dağıtımlarda yapılandırılan röleden geçer.
+**📤 İndir & Paylaş:** görünen/tüm listeyi ve formatı seçip **📦 Dosyayı Hazırla** düğmesine basın.
+**⚙️ Ağ / Proxy:** HTTP proxy, cihaz profili ve sağlayıcı Referer'ını ayarlayın.
 
 TV kullanımı: `.env.example` dosyasını `.env` olarak kopyalayıp `ENABLE_LAN_SHARING=true` yapın ve uygulamayı yeniden başlatın.
-Dışa aktarma sekmesinde yerel link hazırlayın. Linkteki erişim anahtarını gizli tutun.
+**📤 İndir & Paylaş** sekmesinde **📡 Yerel Link Hazırla** ile yerel link oluşturun. Linkteki erişim anahtarını gizli tutun.
 Özel ağdaki IPTV sunucusu için ayrıca `ALLOW_PRIVATE_NETWORKS=true` gerekir.
 Yerel proxy portu varsayılan 8502'dir; uygulama ve liste linki bilgisayar açıkken kullanılabilir.
 

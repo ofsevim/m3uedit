@@ -203,3 +203,9 @@ def test_cloud_gateway_loads_hls_through_its_https_manifest_url():
     target = urlsplit(result["sources"][0]["url"])
     assert target.netloc == "adentv-canli.netlify.app"
     assert parse_qs(target.query) == {"url": [url]}
+
+
+def test_player_retry_does_not_reload_and_handles_mpegts_autoplay():
+    html = render_live_player("https://provider.example/live.ts")
+    assert "location.reload" not in html
+    assert "tsPlay.catch" in html

@@ -3,18 +3,23 @@
 import streamlit as st
 
 from utils.config import PLAYER_CLOUD_PROXY_URL, USER_AGENT, USER_AGENT_PROFILES
+from utils.security import validate_proxy, validate_url
 
 
 def _apply_network_settings(get_proxy_server):
     profile = st.session_state.tab_vpn_profile_select
     referer = st.session_state.tab_vpn_ref_input.strip()
     upstream = st.session_state.tab_vpn_proxy_input.strip()
-    get_proxy_server().set_proxy_config(
-        upstream_proxy=upstream,
-        custom_user_agent=USER_AGENT_PROFILES.get(profile, USER_AGENT),
-        custom_referer=referer,
-    )
-    st.session_state.upstream_proxy = upstream
+    validated_upstream = validate_proxy(upstream or None) or ""
+    if referer:
+        validate_url(referer)
+    if "proxy_server" in st.session_state:
+        st.session_state.proxy_server.set_proxy_config(
+            upstream_proxy=validated_upstream or None,
+            custom_user_agent=USER_AGENT_PROFILES.get(profile, USER_AGENT),
+            custom_referer=referer or None,
+        )
+    st.session_state.upstream_proxy = validated_upstream
     st.session_state.selected_ua_profile = profile
     st.session_state.custom_referer = referer
 

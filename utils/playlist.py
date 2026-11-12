@@ -75,6 +75,17 @@ def merge_visible_edits(
         for key in ("Grup", "Kanal Adı", "URL"):
             value = row.get(key, "")
             record[key] = "" if value is None or pd.isna(value) else str(value).strip()
+        if "LogoURL" in edited.columns:
+            logo_value = row.get("LogoURL", "")
+            cleaned_logo = (
+                "" if logo_value is None or pd.isna(logo_value) else str(logo_value).strip()
+            )
+            previous_logo = (
+                "" if is_new else str(lookup[identifier].get("LogoURL", "") or "").strip()
+            )
+            if cleaned_logo and (is_new or cleaned_logo != previous_logo):
+                validate_url(cleaned_logo)
+            record["LogoURL"] = cleaned_logo
         if not record["Kanal Adı"]:
             raise ValueError("Kanal adı boş olamaz.")
         validate_url(record["URL"])

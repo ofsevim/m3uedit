@@ -84,9 +84,6 @@ def render_source_loader():
                         proxy_url=st.session_state.upstream_proxy or None,
                         headers=req_headers or None,
                     )
-                    if url and url not in st.session_state.recent_urls:
-                        st.session_state.recent_urls.insert(0, url)
-                        st.session_state.recent_urls = st.session_state.recent_urls[:5]
             except urllib.error.HTTPError as e:
                 if e.code in (403, 451):
                     st.error(f"🚫 HTTP {e.code}: Bölgesel Kısıtlama / VPN Gerekli!")
@@ -108,6 +105,9 @@ def render_source_loader():
             try:
                 replacement = import_playlist(source_lines, only_tr=only_tr)
                 replace_playlist(replacement)
+                if url and url not in st.session_state.recent_urls:
+                    st.session_state.recent_urls.insert(0, url)
+                    st.session_state.recent_urls = st.session_state.recent_urls[:5]
                 st.success(f"✅ {len(replacement)} kanal bulundu ({time.time() - start:.2f}s)")
             except ValueError as exc:
                 st.error(str(exc))
@@ -138,12 +138,18 @@ def render_empty_state():
                         active_ua = USER_AGENT_PROFILES.get(
                             st.session_state.selected_ua_profile, USER_AGENT
                         )
+                        req_headers = (
+                            {"Referer": st.session_state.custom_referer}
+                            if st.session_state.custom_referer
+                            else None
+                        )
                         lines = network_utils.fetch_m3u_source(
                             quick_url,
                             user_agent=active_ua,
                             timeout=REQUEST_TIMEOUT,
                             disable_ssl_verify=DISABLE_SSL_VERIFY,
                             proxy_url=st.session_state.upstream_proxy or None,
+                            headers=req_headers,
                         )
                         replacement = import_playlist(lines, only_tr=quick_tr)
                         replace_playlist(replacement)
@@ -162,10 +168,12 @@ def render_empty_state():
         center_file = st.file_uploader(
             "M3U / M3U8 Dosyası Bırakın", type=["m3u", "m3u8"], key="quick_c_file"
         )
+        quick_file_tr = st.checkbox(
+            "🇹🇷 Sadece TR Kanalları", value=DEFAULT_TR_FILTER, key="quick_c_file_tr"
+        )
         if center_file:
             try:
-                replace_playlist(import_playlist(center_file.getvalue(), only_tr=DEFAULT_TR_FILTER))
+                replace_playlist(import_playlist(center_file.getvalue(), only_tr=quick_file_tr))
                 st.rerun()
             except ValueError as exc:
                 st.error(str(exc))
-

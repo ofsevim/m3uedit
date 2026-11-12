@@ -1,12 +1,20 @@
 """Channel selection and safe playback view."""
 
+import re
+
 import streamlit as st
 import streamlit.components.v1 as components
 
 from utils.config import ENABLE_LIVE_PLAYER, PLAYER_CLOUD_PROXY_URL, USER_AGENT, USER_AGENT_PROFILES
 from utils.parser import convert_df_to_m3u
 from utils.player import render_live_player
+from utils.playlist import CHANNEL_ID
 from utils.security import validate_url
+
+
+def _safe_filename(name: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|\x00-\x1f]+', "_", str(name)).strip(" .")
+    return cleaned or "kanal"
 
 
 def _stop_player():
@@ -30,6 +38,7 @@ def render_player(df_display, get_proxy_server):
 
         play_options.append(display_name)
         play_url_map[display_name] = {
+            "id": row.get(CHANNEL_ID, ""),
             "name": row["Kanal Adı"],
             "url": row["URL"],
             "logo": row.get("LogoURL", ""),
@@ -42,7 +51,9 @@ def render_player(df_display, get_proxy_server):
     if current_play:
         for i, opt in enumerate(play_options):
             info = play_url_map[opt]
-            if info["name"] == current_play.get("name") and info["url"] == current_play.get("url"):
+            if (current_play.get("id") and info["id"] == current_play.get("id")) or (
+                info["name"] == current_play.get("name") and info["url"] == current_play.get("url")
+            ):
                 default_index = i + 1
                 break
 
@@ -58,11 +69,7 @@ def render_player(df_display, get_proxy_server):
             selected_info = play_url_map.get(play_name_display)
             if selected_info:
                 current = st.session_state.get("play_channel")
-                if (
-                    not current
-                    or current.get("url") != selected_info["url"]
-                    or current.get("name") != selected_info["name"]
-                ):
+                if current != selected_info:
                     st.session_state.play_channel = selected_info
                     st.rerun()
         else:
@@ -93,7 +100,7 @@ def render_player(df_display, get_proxy_server):
                 st.download_button(
                     "📥 İndir",
                     data=single_m3u,
-                    file_name=f"{pc['name']}.m3u",
+                    file_name=f"{_safe_filename(pc['name'])}.m3u",
                     width="stretch",
                 )
 

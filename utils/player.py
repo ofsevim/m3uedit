@@ -71,7 +71,7 @@ def render_live_player(
 
     <div class="player-wrap">
         <video id="vp" class="video-js vjs-theme-city vjs-big-play-centered"></video>
-        <div id="ps"><div class="box" id="psb"><div id="pst">⏳ Başlatılıyor...</div></div></div>
+        <div id="ps"><div class="box" id="psb"><div id="pst">⏳ Başlatılıyor...</div><div id="ps-actions"></div></div></div>
     </div>
 
     <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
@@ -135,12 +135,20 @@ def render_live_player(
         function log(m) {{
             console.log('[IPTV]', m);
         }}
+        function clearActions() {{
+            var actions = document.getElementById('ps-actions');
+            if (actions) actions.textContent = '';
+        }}
         function show(m, lock) {{
+            clearActions();
             pst.textContent = m;
             ps.style.display = 'flex';
             ps.classList.toggle('active', !!lock);
         }}
-        function hide() {{ ps.style.display = 'none'; }}
+        function hide() {{
+            clearActions();
+            ps.style.display = 'none';
+        }}
 
         function cleanup() {{
             if(curHls) {{ try{{curHls.destroy();}}catch(e){{}} curHls=null; }}
@@ -240,8 +248,19 @@ def render_live_player(
                 var m = mpegts.createPlayer({{type:'mpegts', url:tsUrl, isLive:true}});
                 curTs = m;
                 m.attachMediaElement(mediaEl);
-                m.load(); m.play();
+                m.load();
+                var tsPlay = m.play();
                 var ttout = setTimeout(function(){{ if(!ok) tryAttempt(idx+1); }}, 10000);
+                if (tsPlay && typeof tsPlay.catch === 'function') {{
+                    tsPlay.catch(function() {{
+                        if (ok) return;
+                        clearTimeout(ttout);
+                        show('▶️ Oynatmak için tıklayın', false);
+                        mediaEl.addEventListener('click', function() {{
+                            m.play(); hide();
+                        }}, {{once:true}});
+                    }});
+                }}
                 m.on(mpegts.Events.ERROR, function(){{ clearTimeout(ttout); tryAttempt(idx+1); }});
                 mediaEl.addEventListener('playing', function(){{
                     clearTimeout(ttout); ok=true; hide();
@@ -288,17 +307,17 @@ def render_live_player(
         /* ── Başarısız UI ── */
         function showFail(message) {{
             show(message || 'Oynatılamadı. Sağlık kontrolü tarayıcıda oynatmayı doğrulamaz. Doğrudan yayın için sağlayıcının HTTPS/CORS desteği, proxy ile yayın için erişilebilir bir HTTPS proxy gerekir.', true);
-            var box = document.getElementById('psb');
+            var actions = document.getElementById('ps-actions') || document.getElementById('psb');
             var retry = document.createElement('button');
             retry.className = 'abtn abtn-blue';
             retry.textContent = 'Tekrar dene';
-            retry.onclick = function(){{ location.reload(); }};
-            box.appendChild(retry);
+            retry.onclick = function(){{ ok = false; tryAttempt(0); }};
+            actions.appendChild(retry);
             var copy = document.createElement('button');
             copy.className = 'abtn abtn-green';
             copy.textContent = 'URL kopyala';
             copy.onclick = function(){{ copyToClipboard(origUrl, copy); }};
-            box.appendChild(copy);
+            actions.appendChild(copy);
         }}
 
         /* ── Global hata yakalama ── */

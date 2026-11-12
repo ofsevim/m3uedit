@@ -1,4 +1,5 @@
 import concurrent.futures
+import http.client
 import logging
 import re
 import socket
@@ -30,14 +31,24 @@ _ATTR_RE = re.compile(r"([\w-]+)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s]+))")
 
 
 def detect_type(url: str) -> str:
-    path = urllib.parse.urlsplit(str(url)).path.lower()
+    parsed = urllib.parse.urlsplit(str(url))
+    path = parsed.path.lower()
     if path.endswith(".mpd"):
         return "DASH"
     if path.endswith(".ts"):
         return "MPEG-TS"
     if path.endswith((".mp4", ".webm")):
         return "Diğer"
-    if path.endswith(".m3u8") or "/live/" in path:
+    if path.endswith(".m3u8"):
+        return "HLS"
+    ext = urllib.parse.parse_qs(parsed.query).get("extension", [""])[0].lower()
+    if ext == "mpd":
+        return "DASH"
+    if ext == "ts":
+        return "MPEG-TS"
+    if ext in ("mp4", "webm"):
+        return "Diğer"
+    if ext == "m3u8" or "/live/" in path:
         return "HLS"
     return "Diğer"
 
@@ -88,6 +99,10 @@ def parse_m3u_lines(iterator: Iterable) -> List[Dict]:
             }
         elif line.startswith("#"):
             if current is not None:
+                if line.startswith("#EXTGRP:") and "group-title" not in current["_Attributes"]:
+                    ext_group = line[len("#EXTGRP:") :].strip()
+                    if ext_group:
+                        current["Grup"] = ext_group
                 current["_Directives"].append(line)
             elif channels:
                 channels[-1].setdefault("_TrailingDirectives", []).append(line)
@@ -120,17 +135,17 @@ def filter_channels(
         result = [
             ch
             for ch in result
-            if TR_PATTERN.search(ch.get("Grup", "") + " " + ch.get("Kanal Adı", ""))
+            if TR_PATTERN.search((ch.get("Grup") or "") + " " + (ch.get("Kanal Adı") or ""))
         ]
     if keyword:
         kw = keyword.lower()
         result = [
             ch
             for ch in result
-            if kw in ch.get("Kanal Adı", "").lower() or kw in ch.get("Grup", "").lower()
+            if kw in (ch.get("Kanal Adı") or "").lower() or kw in (ch.get("Grup") or "").lower()
         ]
     if group_filter:
-        result = [ch for ch in result if ch.get("Grup", "") == group_filter]
+        result = [ch for ch in result if (ch.get("Grup") or "") == group_filter]
     return result
 
 
@@ -212,10 +227,14 @@ def _check_single_url(
             return "🔑 Yetki Gerekli"
         else:
             return f"⚠️ HTTP {e.code}"
-    except (urllib.error.URLError, socket.timeout, TimeoutError, OSError):
+    except (
+        urllib.error.URLError,
+        http.client.HTTPException,
+        socket.timeout,
+        TimeoutError,
+        OSError,
+    ):
         # HEAD başarısız → GET deneyelim
-        pass
-    except Exception:
         pass
 
     # ── 2. Kısa GET İsteği (sadece ilk 1KB) ──
@@ -225,7 +244,10 @@ def _check_single_url(
         req = urllib.request.Request(url, headers=get_headers, method="GET")
         with _open(req) as resp:
             code = resp.status
+            content_type = (resp.getheader("Content-Type") or "").lower()
             if code in (200, 206):
+                if "text/html" in content_type:
+                    return "⚠️ Web Sayfası"
                 return "✅ Aktif"
             elif code in (403, 451):
                 return "🌍 VPN Gerekebilir"
@@ -332,7 +354,7 @@ def _convert_m3u(df: pd.DataFrame, proxy_base_url: str | None = None) -> str:
         row = dict(zip(df.columns, values))
         attributes = row.get("_Attributes", {})
         attributes = dict(attributes) if isinstance(attributes, dict) else {}
-        attributes["group-title"] = row.get("Grup", "Genel")
+        attributes["group-title"] = _clean_m3u_field(row.get("Grup"), is_attr=True) or "Genel"
         logo = _clean_m3u_field(row.get("LogoURL", ""), is_attr=True)
         if logo:
             attributes["tvg-logo"] = logo

@@ -84,6 +84,25 @@ def test_explicit_stream_format_takes_priority_over_live_path():
     assert parser_utils.detect_type("https://example.com/live/account/channel.ts") == "MPEG-TS"
     assert parser_utils.detect_type("https://example.com/live/account/channel.mpd") == "DASH"
     assert parser_utils.detect_type("https://example.com/live/account/channel.mp4") == "Diğer"
+    assert (
+        parser_utils.detect_type("https://example.com/live/123?extension=ts&play_token=abc")
+        == "MPEG-TS"
+    )
+    assert parser_utils.detect_type("https://example.com/play?extension=m3u8") == "HLS"
+
+
+def test_parse_m3u_extgrp_and_none_filter_values():
+    sample = [
+        "#EXTM3U",
+        "#EXTINF:-1,Grup Direktifli Kanal",
+        "#EXTGRP:Belgesel",
+        "https://example.com/doc.m3u8",
+    ]
+    channels = parse_m3u_lines(sample)
+    assert channels[0]["Grup"] == "Belgesel"
+    channels.append({"Grup": None, "Kanal Adı": None, "URL": "https://example.com/none"})
+    assert len(filter_channels(channels, keyword="belgesel")) == 1
+    assert len(filter_channels(channels, only_tr=True)) == 0
 
 
 def test_filter_channels_tr():
@@ -206,3 +225,18 @@ def test_check_single_url_geo_blocked_vpn_detection():
     with patch("utils.network.open_url", side_effect=err_403):
         res = parser_utils._check_single_url("http://geoblocked.com")
         assert res == "🌍 VPN Gerekebilir"
+
+
+def test_check_single_url_get_fallback_detects_html():
+    import io
+    import urllib.error
+
+    class HtmlResponse(io.BytesIO):
+        status = 200
+
+        def getheader(self, name, default=None):
+            return "text/html; charset=utf-8" if name.lower() == "content-type" else default
+
+    err_405 = urllib.error.HTTPError("http://example.com", 405, "Method Not Allowed", {}, None)
+    with patch("utils.network.open_url", side_effect=[err_405, HtmlResponse(b"<html></html>")]):
+        assert parser_utils._check_single_url("http://example.com/page") == "⚠️ Web Sayfası"

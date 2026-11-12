@@ -20,7 +20,7 @@ M3U Editör Pro'ya katkıda bulunmak istediğiniz için teşekkürler!
 
 #### 1. Repository'yi Fork Edin
 ```bash
-git clone https://github.com/yourusername/m3uedit.git
+git clone https://github.com/ofsevim/m3uedit.git
 cd m3uedit
 ```
 
@@ -70,7 +70,10 @@ git push origin feature/yeni-ozellik
 
 Değişikliklerinizi test edin:
 ```bash
-streamlit run src/app.py
+python -m pytest
+python -m ruff check app.py bootstrap.py setup.py src utils ui static tests
+python -m ruff format --check app.py bootstrap.py setup.py src utils ui static tests
+streamlit run app.py
 ```
 
 ## Sorularınız mı Var?

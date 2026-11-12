@@ -105,7 +105,10 @@ class _RedirectHandler(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         validate_target(newurl, allow_private=self.allow_private)
-        if urllib.parse.urlsplit(req.full_url).scheme == "https" and newurl.startswith("http:"):
+        if (
+            urllib.parse.urlsplit(req.full_url).scheme == "https"
+            and urllib.parse.urlsplit(newurl).scheme == "http"
+        ):
             raise ValueError("HTTPS adresinden HTTP adresine yönlendirme engellendi.")
         redirected = super().redirect_request(req, fp, code, msg, headers, newurl)
         if (
@@ -339,4 +342,3 @@ def create_m3u_link(
     if service == "dpaste.com" and not link.endswith(".txt"):
         link = link.rstrip("/") + ".txt"
     return link
-

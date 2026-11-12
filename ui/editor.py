@@ -78,7 +78,9 @@ def render_editor(df_display):
 
     if run_health:
         max_health = len(df_display) if h_limit == "Tümü" else int(h_limit)
-        urls = df_display["URL"].head(max_health).tolist()
+        target_slice = df_display.head(max_health)
+        target_ids = target_slice[CHANNEL_ID].tolist()
+        urls = target_slice["URL"].tolist()
         total = len(urls)
         progress_bar = st.progress(0, text=f"🔍 Taranıyor... 0/{total}")
         start_time = time.time()
@@ -111,18 +113,18 @@ def render_editor(df_display):
         )
 
         elapsed = round(time.time() - start_time, 1)
-        for i, u in enumerate(urls):
-            st.session_state.data.loc[st.session_state.data["URL"] == u, "Durum"] = results[i]
+        for ch_id, res in zip(target_ids, results):
+            st.session_state.data.loc[st.session_state.data[CHANNEL_ID] == ch_id, "Durum"] = res
 
         aktif = sum(1 for r in results if "✅" in r)
         vpn_cnt = sum(1 for r in results if "🌍" in r)
         oldu = sum(1 for r in results if "❌" in r)
         diger = total - aktif - vpn_cnt - oldu
         progress_bar.empty()
-        st.success(
-            f"✅ Tamamlandı ({elapsed}s) — 🟢 {aktif} aktif | 🌍 {vpn_cnt} VPN gerekli | 🔴 {oldu} ölü | 🟡 {diger} belirsiz"
+        st.toast(
+            f"✅ Tamamlandı ({elapsed}s) — 🟢 {aktif} aktif | 🌍 {vpn_cnt} VPN | 🔴 {oldu} ölü | 🟡 {diger} belirsiz",
+            icon="✅",
         )
-        time.sleep(1.2)
         st.session_state.edit_revision = st.session_state.get("edit_revision", 0) + 1
         st.rerun()
 
@@ -154,7 +156,7 @@ def render_editor(df_display):
     if st.session_state.get("show_add_channel"):
         with st.container():
             st.markdown("##### ➕ Yeni Kanal Ekle")
-            with st.form("add_channel_form_inline", clear_on_submit=True):
+            with st.form("add_channel_form_inline", clear_on_submit=False):
                 c1, c2 = st.columns(2)
                 with c1:
                     new_name = st.text_input("Kanal Adı *")
@@ -180,36 +182,38 @@ def render_editor(df_display):
                                 validate_url(new_logo.strip())
                         except ValueError as exc:
                             st.error(str(exc))
-                            st.stop()
-                        new_t = detect_type(new_url.strip())
-                        new_row = pd.DataFrame(
-                            [
-                                {
-                                    "Kanal Adı": new_name.strip(),
-                                    "Grup": new_grp.strip() or "Genel",
-                                    "URL": new_url.strip(),
-                                    "LogoURL": new_logo.strip(),
-                                    "Tür": new_t,
-                                    "Durum": "❔ Bekliyor",
-                                }
-                            ]
-                        )
-                        st.session_state.data = ensure_columns(
-                            pd.concat([st.session_state.data, new_row], ignore_index=True)
-                        )
-                        st.session_state.edit_revision = (
-                            st.session_state.get("edit_revision", 0) + 1
-                        )
-                        st.session_state.show_add_channel = False
-                        st.success(f"✅ '{new_name}' eklendi!")
-                        st.rerun()
+                        else:
+                            new_t = detect_type(new_url.strip())
+                            new_row = pd.DataFrame(
+                                [
+                                    {
+                                        "Kanal Adı": new_name.strip(),
+                                        "Grup": new_grp.strip() or "Genel",
+                                        "URL": new_url.strip(),
+                                        "LogoURL": new_logo.strip(),
+                                        "Tür": new_t,
+                                        "Durum": "❔ Bekliyor",
+                                    }
+                                ]
+                            )
+                            st.session_state.data = ensure_columns(
+                                pd.concat([st.session_state.data, new_row], ignore_index=True)
+                            )
+                            st.session_state.edit_revision = (
+                                st.session_state.get("edit_revision", 0) + 1
+                            )
+                            st.session_state.show_add_channel = False
+                            st.toast(f"✅ '{new_name.strip()}' eklendi!", icon="✅")
+                            st.rerun()
                 elif add_cancel:
                     st.session_state.show_add_channel = False
                     st.rerun()
 
     # Data Editor Tablosu
     display_cols = [
-        c for c in ["Durum", "Grup", "Kanal Adı", "URL", "Tür"] if c in df_display.columns
+        c
+        for c in ["Durum", "Grup", "Kanal Adı", "URL", "LogoURL", "Tür"]
+        if c in df_display.columns
     ]
     table_df = df_display[[CHANNEL_ID] + display_cols].reset_index(drop=True)
 
@@ -227,6 +231,7 @@ def render_editor(df_display):
         column_config={
             CHANNEL_ID: None,
             "URL": st.column_config.TextColumn("URL", width="large"),
+            "LogoURL": st.column_config.TextColumn("Logo URL", width="medium"),
             "Tür": st.column_config.TextColumn("Tür", width="small"),
             "Durum": st.column_config.TextColumn("Durum", width="small"),
             "Grup": st.column_config.TextColumn("Grup", width="medium"),

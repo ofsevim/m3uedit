@@ -3,6 +3,7 @@
 import atexit
 import errno
 import http.server
+import ipaddress
 import os
 import re
 import secrets
@@ -55,13 +56,27 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
         # URLs include provider credentials and session capability tokens.
         pass
 
+    def _is_allowed_origin(self, origin: str) -> bool:
+        if not origin:
+            return False
+        if origin == config.PROXY_ALLOWED_ORIGIN:
+            return True
+        parsed = urllib.parse.urlsplit(origin)
+        if parsed.scheme != "http" or not parsed.hostname:
+            return False
+        if parsed.hostname in ("localhost", "127.0.0.1", "::1"):
+            return True
+        if config.PROXY_BIND_HOST == "0.0.0.0":
+            try:
+                addr = ipaddress.ip_address(parsed.hostname)
+            except ValueError:
+                return False
+            return addr.is_private and not addr.is_global
+        return False
+
     def _cors(self):
         origin = self.headers.get("Origin", "")
-        parsed = urllib.parse.urlsplit(origin)
-        if origin and (
-            origin == config.PROXY_ALLOWED_ORIGIN
-            or (parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1"))
-        ):
+        if self._is_allowed_origin(origin):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS")
@@ -162,10 +177,16 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
                 allow_private=instance.allow_private_networks,
             ) as response:
                 final = response.url
+                final_parts = urllib.parse.urlsplit(final)
+                final_ext = (
+                    urllib.parse.parse_qs(final_parts.query).get("extension", [""])[0].lower()
+                )
                 content_type = response.getheader("Content-Type", "application/octet-stream")
-                manifest = "mpegurl" in content_type.lower() or urllib.parse.urlsplit(
-                    final
-                ).path.lower().endswith(".m3u8")
+                manifest = (
+                    "mpegurl" in content_type.lower()
+                    or final_parts.path.lower().endswith(".m3u8")
+                    or final_ext == "m3u8"
+                )
                 body = None
                 if manifest and send_body:
                     body = self.rewrite_m3u8(
@@ -188,7 +209,8 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
                     if body is not None:
                         self.wfile.write(body)
                     else:
-                        while chunk := response.read(CHUNK_SIZE):
+                        read_chunk = getattr(response, "read1", response.read)
+                        while chunk := read_chunk(CHUNK_SIZE):
                             self.wfile.write(chunk)
         except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass

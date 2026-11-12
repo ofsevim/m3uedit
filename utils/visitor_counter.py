@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import tempfile
 import threading
 from datetime import datetime
 
@@ -31,8 +32,9 @@ class VisitorCounter:
         # Zaten mutlak yol verilmişse olduğu gibi kullan
         if os.path.isabs(filename):
             return filename
-        # /tmp varsa ve yazılabilirse orayı kullan (Cloud uyumlu)
-        for d in ["/tmp", os.environ.get("TMPDIR", "")]:
+        # Yazılabilir geçici dizin bul (Linux /tmp, TMPDIR veya Windows temp dizini)
+        candidates = ["/tmp", os.environ.get("TMPDIR", ""), tempfile.gettempdir()]
+        for d in candidates:
             if d and os.path.isdir(d):
                 try:
                     test = os.path.join(d, ".vc_test")
@@ -67,7 +69,7 @@ class VisitorCounter:
             return {
                 "total_visits": 0,
                 "unique_visitors": 0,
-                "recent_sessions": set(),
+                "recent_sessions": [],
                 "first_visit": datetime.now().isoformat(),
                 "last_visit": datetime.now().isoformat(),
             }
@@ -78,9 +80,11 @@ class VisitorCounter:
         legacy_sessions = data.get("unique_sessions")
         if legacy_sessions is not None and "unique_visitors" not in data:
             data["unique_visitors"] = len(legacy_sessions)
-            data["recent_sessions"] = set(legacy_sessions[-MAX_TRACKED_SESSIONS:])
+            data["recent_sessions"] = list(dict.fromkeys(legacy_sessions))[-MAX_TRACKED_SESSIONS:]
         else:
-            data["recent_sessions"] = set(data.get("recent_sessions", []))
+            data["recent_sessions"] = list(dict.fromkeys(data.get("recent_sessions", [])))[
+                -MAX_TRACKED_SESSIONS:
+            ]
             data.setdefault("unique_visitors", 0)
         data.pop("unique_sessions", None)
         return data
@@ -89,9 +93,8 @@ class VisitorCounter:
         """Kilit olmadan sayaç verisini kaydet (sadece dahili kullanım)."""
         try:
             save_data = data.copy()
-            # set -> list (JSON serileştirme için), son N oturumla sınırlı
-            sessions = data.get("recent_sessions", set())
-            sessions = list(sessions) if isinstance(sessions, set) else list(sessions)
+            # Sırayı koruyarak son N oturumla sınırla
+            sessions = list(dict.fromkeys(data.get("recent_sessions", [])))
             save_data["recent_sessions"] = sessions[-MAX_TRACKED_SESSIONS:]
             save_data.pop("unique_sessions", None)
 
@@ -119,7 +122,7 @@ class VisitorCounter:
 
             if session_id and session_id not in data["recent_sessions"]:
                 data["unique_visitors"] += 1
-                data["recent_sessions"].add(session_id)
+                data["recent_sessions"].append(session_id)
 
             self._save_data_lockless(data)
             return data["total_visits"]
@@ -141,7 +144,7 @@ class VisitorCounter:
             initial_data = {
                 "total_visits": 0,
                 "unique_visitors": 0,
-                "recent_sessions": set(),
+                "recent_sessions": [],
                 "first_visit": datetime.now().isoformat(),
                 "last_visit": datetime.now().isoformat(),
             }
