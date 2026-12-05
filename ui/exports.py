@@ -55,13 +55,14 @@ def render_exports(visible, get_proxy_server):
 
     with cloud_col, st.container(key="export_cloud"):
         st.markdown("#### 🌐 Harici Paylaşım Linki")
-        service = st.selectbox("Paylaşım servisi", ["dpaste.com", "catbox.moe", "paste.rs"])
-        st.caption("dpaste.com (1 MB) · catbox.moe (50 MB) · paste.rs (64 KB)")
+        service = st.selectbox("Paylaşım servisi", ["catbox.moe", "dpaste.com"])
+        st.caption("catbox.moe (50 MB · .m3u) · dpaste.com (1 MB · 24 saat)")
         consent = st.checkbox(
             f"Listenin {service} servisine gönderilmesini onaylıyorum.",
             key="share_consent_" + service,
         )
         if st.button("🌐 Harici Paylaşım Linki Oluştur", disabled=not consent, width="stretch"):
+            st.session_state.pop("m3u_cloud_link", None)
             if frame.empty:
                 st.warning("Paylaşılacak kanal bulunamadı.")
             else:

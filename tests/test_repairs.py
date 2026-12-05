@@ -332,3 +332,19 @@ def test_make_export_and_logo_edit():
     )
     assert p_name == "vpn_koprusu.m3u"
     assert "token=abc&url=" in proxied
+
+
+def test_external_share_defaults_to_catbox_and_clears_stale_link_on_error(app):
+    sb = next(w for w in app.selectbox if w.label == "Paylaşım servisi")
+    assert sb.value == "catbox.moe"
+    app.checkbox(key="share_consent_catbox.moe").set_value(True).run()
+    with patch.object(network, "create_m3u_link", return_value="https://files.catbox.moe/demo.m3u"):
+        next(b for b in app.button if b.label == "🌐 Harici Paylaşım Linki Oluştur").click().run()
+    assert not app.exception
+    assert app.session_state["m3u_cloud_link"] == "https://files.catbox.moe/demo.m3u"
+
+    with patch.object(network, "create_m3u_link", side_effect=OSError("servis hatası")):
+        next(b for b in app.button if b.label == "🌐 Harici Paylaşım Linki Oluştur").click().run()
+    assert not app.exception
+    assert "m3u_cloud_link" not in app.session_state
+    assert any("Paylaşım başarısız: servis hatası" in err.value for err in app.error)

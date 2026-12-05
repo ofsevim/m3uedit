@@ -284,3 +284,20 @@ def test_https_to_uppercase_http_redirect_is_blocked():
             handler.redirect_request(
                 request, None, 302, "Found", {}, "HTTP://example.com/downgrade"
             )
+
+
+def test_create_m3u_link_reports_tls_and_timeout_clearly():
+    import urllib.error
+
+    tls_err = urllib.error.URLError(ssl.SSLCertVerificationError(1, "unable to get local issuer"))
+    with patch.object(network, "open_url", side_effect=tls_err):
+        with pytest.raises(OSError, match="TLS sertifikası"):
+            network.create_m3u_link(
+                "#EXTM3U\n", user_agent="Test", service="dpaste.com", consent=True
+            )
+
+    with patch.object(network, "open_url", side_effect=TimeoutError("timed out")):
+        with pytest.raises(TimeoutError, match="zaman aşımı"):
+            network.create_m3u_link(
+                "#EXTM3U\n", user_agent="Test", service="catbox.moe", consent=True
+            )

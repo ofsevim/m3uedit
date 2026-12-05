@@ -336,6 +336,27 @@ def create_m3u_link(
             f"{service} servisi isteği reddetti (HTTP {exc.code}). "
             "Farklı bir paylaşım servisi seçip tekrar deneyin."
         ) from exc
+    except urllib.error.URLError as exc:
+        reason = getattr(exc, "reason", exc)
+        if isinstance(reason, ssl.SSLCertVerificationError):
+            raise OSError(
+                f"{service} TLS sertifikası sistemdeki kök sertifikalarla doğrulanamadı. "
+                "Farklı bir paylaşım servisi (örn. catbox.moe) seçip tekrar deneyin."
+            ) from exc
+        if isinstance(reason, (TimeoutError, socket.timeout)):
+            raise TimeoutError(
+                f"{service} servisine bağlanırken zaman aşımı oluştu. "
+                "Tekrar deneyin veya farklı bir paylaşım servisi seçin."
+            ) from exc
+        raise OSError(
+            f"{service} servisine bağlanılamadı ({reason}). "
+            "Farklı bir paylaşım servisi seçip tekrar deneyin."
+        ) from exc
+    except TimeoutError as exc:
+        raise TimeoutError(
+            f"{service} servisine bağlanırken zaman aşımı oluştu. "
+            "Tekrar deneyin veya farklı bir paylaşım servisi seçin."
+        ) from exc
     parsed = validate_url(link)
     if parsed.scheme != "https" or parsed.hostname not in _SHARE_HOSTS[service]:
         raise ValueError("Paylaşım servisi geçersiz bağlantı döndürdü.")
