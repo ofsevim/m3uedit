@@ -2,6 +2,8 @@
 
 import functools
 import http.client
+import json
+import re
 import secrets
 import socket
 import ssl
@@ -223,8 +225,10 @@ def fetch_m3u_source(
 
 PASTE_RS_MAX_BYTES = 64 * 1024
 DPASTE_MAX_BYTES = 1000 * 1000
+PASTES_DEV_MAX_BYTES = 10 * 1024 * 1024
 _SHARE_HOSTS = {
     "paste.rs": ("paste.rs",),
+    "pastes.dev": ("api.pastes.dev",),
     "dpaste.com": ("dpaste.com",),
     "catbox.moe": ("catbox.moe", "files.catbox.moe"),
 }
@@ -261,7 +265,7 @@ def create_m3u_link(
     user_agent: str,
     disable_ssl_verify=False,
     timeout=30,
-    service="dpaste.com",
+    service="pastes.dev",
     consent=False,
     proxy_url=None,
 ) -> str:
@@ -278,16 +282,25 @@ def create_m3u_link(
         if len(raw_bytes) > PASTE_RS_MAX_BYTES:
             raise ValueError(
                 "Liste boyutu paste.rs sınırını (64 KB) aşıyor. "
-                "Lütfen dpaste.com veya catbox.moe servisini seçin."
+                "Lütfen pastes.dev veya catbox.moe servisini seçin."
             )
         url = "https://paste.rs/"
+        data = raw_bytes
+        headers = {"Content-Type": "text/plain; charset=utf-8"}
+    elif service == "pastes.dev":
+        if len(raw_bytes) > PASTES_DEV_MAX_BYTES:
+            raise ValueError(
+                "Liste boyutu pastes.dev sınırını (10 MB) aşıyor. "
+                "Daha büyük listeler için catbox.moe servisini seçin."
+            )
+        url = "https://api.pastes.dev/post"
         data = raw_bytes
         headers = {"Content-Type": "text/plain; charset=utf-8"}
     elif service == "dpaste.com":
         if len(raw_bytes) > DPASTE_MAX_BYTES:
             raise ValueError(
                 "Liste boyutu dpaste.com sınırını (1 MB) aşıyor. "
-                "Daha büyük listeler için catbox.moe servisini seçin."
+                "Daha büyük listeler için pastes.dev veya catbox.moe servisini seçin."
             )
         url = "https://dpaste.com/api/v2/"
         data, content_type = _encode_multipart(
@@ -313,13 +326,11 @@ def create_m3u_link(
     try:
         with open_url(request, **open_kwargs) as response:
             status = getattr(response, "status", 200)
-            link = (
-                read_bounded(response, 4096, deadline_seconds=timeout).decode().strip().strip('"')
-            )
+            body = read_bounded(response, 4096, deadline_seconds=timeout).decode()
             if status == 206:
                 raise ValueError(
                     f"{service} içeriği eksik kaydetti (boyut sınırı aşıldı). "
-                    "Lütfen dpaste.com veya catbox.moe servisini seçin."
+                    "Lütfen pastes.dev veya catbox.moe servisini seçin."
                 )
     except urllib.error.HTTPError as exc:
         exc.close()
@@ -341,7 +352,7 @@ def create_m3u_link(
         if isinstance(reason, ssl.SSLCertVerificationError):
             raise OSError(
                 f"{service} TLS sertifikası sistemdeki kök sertifikalarla doğrulanamadı. "
-                "Farklı bir paylaşım servisi (örn. catbox.moe) seçip tekrar deneyin."
+                "Farklı bir paylaşım servisi (örn. pastes.dev) seçip tekrar deneyin."
             ) from exc
         if isinstance(reason, (TimeoutError, socket.timeout)):
             raise TimeoutError(
@@ -357,6 +368,17 @@ def create_m3u_link(
             f"{service} servisine bağlanırken zaman aşımı oluştu. "
             "Tekrar deneyin veya farklı bir paylaşım servisi seçin."
         ) from exc
+    if service == "pastes.dev":
+        try:
+            payload = json.loads(body)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Paylaşım servisi geçersiz bağlantı döndürdü.") from exc
+        key = payload.get("key") if isinstance(payload, dict) else None
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{4,64}", key):
+            raise ValueError("Paylaşım servisi geçersiz bağlantı döndürdü.")
+        link = f"https://api.pastes.dev/{key}"
+    else:
+        link = body.strip().strip('"')
     parsed = validate_url(link)
     if parsed.scheme != "https" or parsed.hostname not in _SHARE_HOSTS[service]:
         raise ValueError("Paylaşım servisi geçersiz bağlantı döndürdü.")

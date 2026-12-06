@@ -55,8 +55,8 @@ def render_exports(visible, get_proxy_server):
 
     with cloud_col, st.container(key="export_cloud"):
         st.markdown("#### 🌐 Harici Paylaşım Linki")
-        service = st.selectbox("Paylaşım servisi", ["catbox.moe", "dpaste.com"])
-        st.caption("catbox.moe (50 MB · .m3u) · dpaste.com (1 MB · 24 saat)")
+        service = st.selectbox("Paylaşım servisi", ["pastes.dev", "catbox.moe"])
+        st.caption("pastes.dev (10 MB · ham metin) · catbox.moe (50 MB · .m3u)")
         consent = st.checkbox(
             f"Listenin {service} servisine gönderilmesini onaylıyorum.",
             key="share_consent_" + service,

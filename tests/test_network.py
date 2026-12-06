@@ -98,6 +98,38 @@ def test_catbox_service_returns_verified_files_link():
     assert link == "https://files.catbox.moe/abc123.m3u"
 
 
+def test_pastes_dev_service_returns_raw_api_link_and_enforces_limit():
+    requests = []
+
+    def respond(request, **options):
+        requests.append((request.full_url, options["disable_ssl_verify"], request.data))
+        return MockResponse(b'{"key":"AbC12xyz"}')
+
+    with patch.object(network, "open_url", side_effect=respond):
+        link = network.create_m3u_link(
+            "#EXTM3U\n#EXTINF:-1,Test\nhttps://example.com/1.m3u8\n",
+            user_agent="Test",
+            service="pastes.dev",
+            consent=True,
+            disable_ssl_verify=True,
+        )
+    assert link == "https://api.pastes.dev/AbC12xyz"
+    assert len(requests) == 1
+    assert requests[0][0] == "https://api.pastes.dev/post"
+    assert requests[0][1] is False
+    assert b"#EXTM3U" in requests[0][2]
+
+    with patch.object(network, "open_url", return_value=MockResponse(b'{"key":"../bad"}')):
+        with pytest.raises(ValueError, match="geçersiz"):
+            network.create_m3u_link(
+                "#EXTM3U\n", user_agent="Test", service="pastes.dev", consent=True
+            )
+
+    oversized = "#EXTM3U\n" + ("a" * network.PASTES_DEV_MAX_BYTES)
+    with pytest.raises(ValueError, match="10 MB"):
+        network.create_m3u_link(oversized, user_agent="Test", service="pastes.dev", consent=True)
+
+
 def test_fetch_m3u_source_with_headers_and_proxy():
     received = []
 
