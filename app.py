@@ -52,6 +52,7 @@ from utils.visitor_counter import VisitorCounter
 def get_proxy_server():
     if "proxy_server" not in st.session_state:
         server = LocalProxyServer()
+        proxy_error = None
         try:
             server.set_proxy_config(
                 upstream_proxy=st.session_state.get("upstream_proxy") or None,
@@ -60,10 +61,11 @@ def get_proxy_server():
                 ),
                 custom_referer=st.session_state.get("custom_referer") or None,
             )
-        except ValueError:
-            pass
+        except ValueError as exc:
+            proxy_error = str(exc)
         server.start()
         st.session_state.proxy_server = server
+        st.session_state.proxy_error = proxy_error
     return st.session_state.proxy_server
 
 
@@ -192,6 +194,9 @@ if not st.session_state.data.empty:
                 last_visit = "—"
             st.caption(f"👥 {stats['total_visits']} ziyaret · Son: {last_visit}")
 
+        if st.session_state.get("proxy_error"):
+            st.error(f"Proxy yapılandırma hatası: {st.session_state.proxy_error}")
+
 # =====================================================================
 # ANA EKRAN
 # =====================================================================
@@ -252,7 +257,9 @@ if not st.session_state.data.empty:
     # SEKME 1: KANALLAR & DÜZENLEME
     # =====================================================================
     with tab_editor:
-        df_display = render_editor(df_display)
+        df_display = render_editor(
+            df_display, selected_groups, selected_types, selected_statuses
+        )
 
     # =====================================================================
     # SEKME 2: CANLI OYNATICI (SİNEMATİK MOD)

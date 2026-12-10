@@ -22,7 +22,7 @@ def _safe_contains(series, term):
     return series.astype(str).str.contains(term, case=False, na=False, regex=False)
 
 
-def render_editor(df_display):
+def render_editor(df_display, selected_groups=None, selected_types=None, selected_statuses=None):
     t_search, t_limit, t_health, t_add = st.columns([2.8, 0.9, 1.3, 1.0])
     with t_search:
         search_term = st.text_input(
@@ -68,12 +68,18 @@ def render_editor(df_display):
                 "🧹 Ölüleri Temizle",
                 width="stretch",
                 disabled=not has_dead,
+                help="Filtreye bakılmaksızın tüm listedeki eşleşen kanalları siler.",
             )
         with c_active:
             keep_active = st.button(
                 "⭐ Sadece Çalışanlar",
                 width="stretch",
                 disabled=not has_active,
+                help="Filtreye bakılmaksızın tüm listedeki çalışmayan kanalları kaldırır.",
+            )
+        if selected_groups or selected_types or selected_statuses:
+            st.info(
+                "ℹ️ Yukarıdaki işlemler sadece görünenleri değil, **tüm listedeki** kanalları etkiler."
             )
 
     if run_health:

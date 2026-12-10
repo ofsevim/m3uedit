@@ -129,10 +129,7 @@ def render_player(df_display, get_proxy_server):
                     ),
                     referer=st.session_state.custom_referer,
                 )
-                if hasattr(st, "iframe"):
-                    st.iframe(player_html, height=450)
-                else:
-                    components.html(player_html, height=450)
+                components.html(player_html, height=450)
             else:
                 st.info("Canlı oynatıcı yapılandırmada kapalı.")
         else:
