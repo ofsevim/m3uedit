@@ -351,7 +351,7 @@ def _convert_m3u(df: pd.DataFrame, proxy_base_url: str | None = None) -> str:
     if isinstance(globals_, (list, tuple)):
         lines.extend(_clean_m3u_field(value) for value in globals_ if str(value).startswith("#"))
     for values in df.itertuples(index=False, name=None):
-        row = dict(zip(df.columns, values))
+        row = dict(zip(df.columns, values, strict=True))
         attributes = row.get("_Attributes", {})
         attributes = dict(attributes) if isinstance(attributes, dict) else {}
         attributes["group-title"] = _clean_m3u_field(row.get("Grup"), is_attr=True) or "Genel"

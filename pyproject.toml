@@ -26,6 +26,7 @@ classifiers = [
 dependencies = [
     "streamlit>=1.52.0,<2.0.0",
     "pandas>=2.0.0,<3.0.0",
+    "packaging>=20.0",
 ]
 
 [project.optional-dependencies]

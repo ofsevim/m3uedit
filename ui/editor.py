@@ -113,7 +113,7 @@ def render_editor(df_display):
         )
 
         elapsed = round(time.time() - start_time, 1)
-        for ch_id, res in zip(target_ids, results):
+        for ch_id, res in zip(target_ids, results, strict=True):
             st.session_state.data.loc[st.session_state.data[CHANNEL_ID] == ch_id, "Durum"] = res
 
         aktif = sum(1 for r in results if "✅" in r)

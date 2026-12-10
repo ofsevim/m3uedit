@@ -26,7 +26,7 @@ def render_player(df_display, get_proxy_server):
     play_options = []
     play_url_map = {}
 
-    for idx, row in df_display.iterrows():
+    for _idx, row in df_display.iterrows():
         durum = str(row.get("Durum", "❔")).split(" ")[0] if "Durum" in row else "❔"
         base_name = f"{durum} {row['Kanal Adı']}"
 
