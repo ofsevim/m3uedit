@@ -257,9 +257,7 @@ if not st.session_state.data.empty:
     # SEKME 1: KANALLAR & DÜZENLEME
     # =====================================================================
     with tab_editor:
-        df_display = render_editor(
-            df_display, selected_groups, selected_types, selected_statuses
-        )
+        df_display = render_editor(df_display, selected_groups, selected_types, selected_statuses)
 
     # =====================================================================
     # SEKME 2: CANLI OYNATICI (SİNEMATİK MOD)
