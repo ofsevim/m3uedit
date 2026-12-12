@@ -43,7 +43,7 @@ SOCKS URLs are not supported; use the HTTP port exposed by your VPN client.
 
 Remote browser playback uses a configured HTTPS reverse proxy when `PROXY_PUBLIC_BASE_URL` and
 `PROXY_ALLOWED_ORIGIN` are set; otherwise, on non-local HTTPS hosts (such as Community Cloud)
-it uses `PLAYER_CLOUD_PROXY_URL` (default: `https://adentv-canli.netlify.app/proxy`), forwarding
+it uses `PLAYER_CLOUD_PROXY_URL` only when explicitly configured (default: empty), forwarding
 the stream URL and configured request headers. Local sessions always use the session's local proxy.
 Set `PLAYER_CLOUD_PROXY_URL=` empty or disable the player proxy checkbox in `⚙️ Ağ / Proxy` to turn off
 cloud relay. See [deployment](docs/DEPLOYMENT.md).

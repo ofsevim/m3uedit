@@ -194,10 +194,11 @@ def test_new_channel_without_logo_can_be_selected(app):
     assert app.session_state.play_channel["name"] == "New"
 
 
-def test_cloud_ui_routes_http_channel_through_adentv_with_selected_device_profile(app):
+def test_cloud_ui_defaults_to_no_relay_and_routes_when_cloud_proxy_configured(app, monkeypatch):
     from urllib.parse import parse_qs, urlsplit
 
     from tests.test_player import execute_player
+    from ui import player as ui_player
 
     url = "http://provider.example/play?extension=ts&play_token=test"
     app.session_state.data.loc[0, "URL"] = url
@@ -206,10 +207,16 @@ def test_cloud_ui_routes_http_channel_through_adentv_with_selected_device_profil
     selector = app.selectbox(key="player_tab_select_box")
     selector.set_value(selector.options[1]).run()
     assert not app.exception
+    default_result = execute_player(app.get("iframe")[0].proto.srcdoc)
+    assert default_result["sources"] == []
+    assert "HTTPS" in default_result["message"]
+
+    monkeypatch.setattr(ui_player, "PLAYER_CLOUD_PROXY_URL", "https://relay.example/proxy")
+    app.run()
     result = execute_player(app.get("iframe")[0].proto.srcdoc)
     assert result["sources"][0]["engine"] == "MPEGTS"
     target = urlsplit(result["sources"][0]["url"])
-    assert target.netloc == "adentv-canli.netlify.app"
+    assert target.netloc == "relay.example"
     assert parse_qs(target.query) == {
         "url": [url],
         "format": ["ts"],
@@ -218,11 +225,13 @@ def test_cloud_ui_routes_http_channel_through_adentv_with_selected_device_profil
     }
 
 
-def test_changing_headers_during_playback_updates_the_cloud_stream_immediately(app):
+def test_changing_headers_during_playback_updates_the_cloud_stream_immediately(app, monkeypatch):
     from urllib.parse import parse_qs, urlsplit
 
     from tests.test_player import execute_player
+    from ui import player as ui_player
 
+    monkeypatch.setattr(ui_player, "PLAYER_CLOUD_PROXY_URL", "https://relay.example/proxy")
     app.session_state.data.loc[0, "URL"] = "http://provider.example/live.ts"
     app.run()
     selector = app.selectbox(key="player_tab_select_box")

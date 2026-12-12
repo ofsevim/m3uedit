@@ -20,8 +20,8 @@ En fazla 32 proxy isteği eşzamanlı işlenir. Sonsuz medya stream'i parça par
 Oynatıcı URL'yi güvenli JavaScript verisi olarak kullanır; dinamik hata içeriği textContent/DOM ile oluşturulur.
 Yerel oturumlarda ve yapılandırılmış HTTPS reverse proxy ortamlarında yalnızca kendi oturum proxy'si kullanılır.
 Uzak HTTPS barındırmada (örn. Community Cloud) reverse proxy yoksa, varsayılan olarak
-`PLAYER_CLOUD_PROXY_URL` (`https://adentv-canli.netlify.app/proxy`) kullanılır; bu durumda kanal URL'si,
-User-Agent ve Referer bilgileri bu röleye iletilir (`PLAYER_CLOUD_PROXY_URL=` veya arayüzdeki proxy onay kutusu ile
+bulut rölesi kapalıdır (`PLAYER_CLOUD_PROXY_URL=""`); yalnızca açıkça `PLAYER_CLOUD_PROXY_URL`
+yapılandırılırsa kanal URL'si, User-Agent ve Referer bilgileri o röleye iletilir (arayüzdeki proxy onay kutusu ile
 kapatılabilir). Oynatma kütüphaneleri sürümü sabit CDN kaynaklarından yüklenir.
 Harici playlist paylaşımı, kullanıcının seçtiği HTTPS servisine açık onayla yapılır;
 başka servise sessiz fallback yapılmaz. URL içindeki sağlayıcı erişim bilgileri paylaşımın parçasıdır.

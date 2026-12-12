@@ -152,7 +152,14 @@ def render_live_player(
 
         function cleanup() {{
             if(curHls) {{ try{{curHls.destroy();}}catch(e){{}} curHls=null; }}
-            if(curTs)  {{ try{{curTs.unload();curTs.detachMediaElement();curTs.destroy();}}catch(e){{}} curTs=null; }}
+            if(curTs) {{
+                var ts = curTs;
+                curTs = null;
+                try{{ if (typeof ts.off === 'function') ts.off(mpegts.Events.ERROR); }}catch(e){{}}
+                try{{ ts.unload(); }}catch(e){{}}
+                try{{ ts.detachMediaElement(); }}catch(e){{}}
+                try{{ ts.destroy(); }}catch(e){{}}
+            }}
         }}
 
         var mediaEl = player.tech({{IWillNotUseThisInPlugins:true}}).el();
@@ -246,25 +253,44 @@ def render_live_player(
                 var tsUrl = p.fn ? p.fn(origUrl, 'ts') : origUrl;
 
                 var m = mpegts.createPlayer({{type:'mpegts', url:tsUrl, isLive:true}});
+                var tsFailed = false;
                 curTs = m;
+                var ttout = setTimeout(function(){{
+                    if (!ok && curTs === m && !tsFailed) {{
+                        tsFailed = true;
+                        tryAttempt(idx + 1);
+                    }}
+                }}, 10000);
+                m.on(mpegts.Events.ERROR, function(){{
+                    if (tsFailed || curTs !== m) return;
+                    tsFailed = true;
+                    clearTimeout(ttout);
+                    setTimeout(function() {{
+                        if (curTs === m) tryAttempt(idx + 1);
+                    }}, 0);
+                }});
+                mediaEl.addEventListener('playing', function(){{
+                    if (curTs !== m || tsFailed) return;
+                    clearTimeout(ttout); ok=true; hide();
+                }}, {{once:true}});
                 m.attachMediaElement(mediaEl);
                 m.load();
                 var tsPlay = m.play();
-                var ttout = setTimeout(function(){{ if(!ok) tryAttempt(idx+1); }}, 10000);
                 if (tsPlay && typeof tsPlay.catch === 'function') {{
-                    tsPlay.catch(function() {{
-                        if (ok) return;
+                    tsPlay.catch(function(err) {{
+                        if (ok || tsFailed || curTs !== m) return;
+                        if (err && err.name && err.name !== 'NotAllowedError') return;
                         clearTimeout(ttout);
                         show('▶️ Oynatmak için tıklayın', false);
                         mediaEl.addEventListener('click', function() {{
-                            m.play(); hide();
+                            if (curTs === m && !tsFailed) {{
+                                var clickPlay = m.play();
+                                if (clickPlay && typeof clickPlay.catch === 'function') clickPlay.catch(function(){{}});
+                                hide();
+                            }}
                         }}, {{once:true}});
                     }});
                 }}
-                m.on(mpegts.Events.ERROR, function(){{ clearTimeout(ttout); tryAttempt(idx+1); }});
-                mediaEl.addEventListener('playing', function(){{
-                    clearTimeout(ttout); ok=true; hide();
-                }}, {{once:true}});
                 return;
             }}
 

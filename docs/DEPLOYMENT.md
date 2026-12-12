@@ -76,9 +76,9 @@ Bkz. [Community Cloud bağımlılık dosyası önceliği](https://docs.streamlit
 Streamlit Community Cloud ve bazı managed platformlar ikinci portu dışarı açmaz.
 Bu platformlarda düzenleme/indirme/sağlık kontrolü çalışır; yerel proxy oynatımı için ulaşılabilir
 bir gateway gerekir. Doğrudan oynatma seçeneği sağlayıcının HTTPS/CORS desteğine bağlıdır.
-Oynatıcı uzak sayfada localhost proxy'sini kullanmaz. Bu dağıtımda seçilen
-`PLAYER_CLOUD_PROXY_URL=https://adentv-canli.netlify.app/proxy` üzerinden oynatır;
-kanal adresi ve içerdiği yayın erişim bilgileri bu sunucuya gönderilir.
+Oynatıcı uzak sayfada localhost proxy'sini kullanmaz. Varsayılan olarak yerleşik bir
+üçüncü taraf bulut rölesi kullanılmaz; yalnızca açıkça `PLAYER_CLOUD_PROXY_URL=https://...`
+yapılandırılırsa kanal adresi ve içerdiği yayın erişim bilgileri o sunucuya gönderilir.
 Yerelde oturum proxy'si, yapılandırılmış HTTPS reverse proxy varsa o adres önceliklidir.
 `PLAYER_CLOUD_PROXY_URL=` ile bulut relay'ini, Ağ / Proxy sekmesindeki seçenekle de
 oturum için proxy oynatımını kapatabilirsiniz. Bulut relay yalnızca oynatmayı taşır;

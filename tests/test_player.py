@@ -153,7 +153,7 @@ def test_http_ts_uses_cloud_gateway_without_converting_or_losing_provider_token(
     result = run_player(
         url,
         proxy="http://127.0.0.1:8502/proxy?token=local-session",
-        cloud_proxy="https://adentv-canli.netlify.app/proxy",
+        cloud_proxy="https://relay.example/proxy",
         user_agent="VLC/3.0.18 LibVLC/3.0.18",
         referer="https://provider.example/",
     )
@@ -161,7 +161,7 @@ def test_http_ts_uses_cloud_gateway_without_converting_or_losing_provider_token(
     target = urlsplit(result["sources"][0]["url"])
     assert (target.scheme, target.netloc, target.path) == (
         "https",
-        "adentv-canli.netlify.app",
+        "relay.example",
         "/proxy",
     )
     assert parse_qs(target.query) == {
@@ -179,7 +179,7 @@ def test_cloud_gateway_does_not_override_local_session_proxy():
         "http://provider.example/live.ts",
         page="http://localhost:8501/",
         proxy="http://127.0.0.1:8502/proxy?token=session",
-        cloud_proxy="https://adentv-canli.netlify.app/proxy",
+        cloud_proxy="https://relay.example/proxy",
     )
     assert urlsplit(result["sources"][0]["url"]).netloc == "127.0.0.1:8502"
 
@@ -188,7 +188,7 @@ def test_proxy_switch_off_prevents_cloud_relay():
     result = run_player(
         "http://provider.example/live.ts",
         use_proxy=False,
-        cloud_proxy="https://adentv-canli.netlify.app/proxy",
+        cloud_proxy="https://relay.example/proxy",
     )
     assert result["sources"] == []
     assert "HTTPS" in result["message"]
@@ -198,10 +198,10 @@ def test_cloud_gateway_loads_hls_through_its_https_manifest_url():
     from urllib.parse import parse_qs, urlsplit
 
     url = "http://provider.example/live.m3u8?play_token=test"
-    result = run_player(url, cloud_proxy="https://adentv-canli.netlify.app/proxy")
+    result = run_player(url, cloud_proxy="https://relay.example/proxy")
     assert result["sources"][0]["engine"] == "HLS"
     target = urlsplit(result["sources"][0]["url"])
-    assert target.netloc == "adentv-canli.netlify.app"
+    assert target.netloc == "relay.example"
     assert parse_qs(target.query) == {"url": [url]}
 
 
@@ -209,3 +209,67 @@ def test_player_retry_does_not_reload_and_handles_mpegts_autoplay():
     html = render_live_player("https://provider.example/live.ts")
     assert "location.reload" not in html
     assert "tsPlay.catch" in html
+
+
+def test_mpegts_error_defers_cleanup_and_ignores_aborted_play_rejection():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node.js is required to execute the embedded player regression tests")
+    html = render_live_player("https://provider.example/live.ts")
+    script_body = html.split("<script>")[-1].rsplit("</script>", 1)[0]
+    probe = r"""
+const vm = require('node:vm');
+const fs = require('node:fs');
+const code = fs.readFileSync(0, 'utf8');
+const events = [];
+const nodes = new Map();
+function node(id) {
+  if (!nodes.has(id)) nodes.set(id, {
+    textContent: '', style: {}, classList: { toggle() {} }, children: [],
+    appendChild(c) { this.children.push(c); }, addEventListener() {},
+    play() { return Promise.resolve(); }
+  });
+  return nodes.get(id);
+}
+const media = node('vp');
+let errCb = null;
+const ctx = {
+  URL, console: { log() {} },
+  videojs: () => ({ tech: () => ({ el: () => media }), on() {}, one() {}, src() {}, play: () => Promise.resolve() }),
+  Hls: { isSupported: () => false },
+  mpegts: {
+    isSupported: () => true, Events: { ERROR: 'error' },
+    createPlayer() {
+      return {
+        attachMediaElement() { events.push('attach'); },
+        load() { events.push('load'); },
+        play() {
+          events.push('play');
+          if (errCb) errCb();
+          return Promise.reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+        },
+        on(ev, fn) { if (ev === 'error') errCb = fn; },
+        off() { events.push('off'); },
+        unload() { events.push('unload'); },
+        detachMediaElement() { events.push('detach'); },
+        destroy() { events.push('destroy'); },
+      };
+    }
+  },
+  document: { referrer: 'https://m3uedit.streamlit.app/', baseURI: 'https://m3uedit.streamlit.app/',
+    getElementById: node, createElement: () => node(Symbol()) },
+  window: { location: new URL('about:srcdoc'), parent: { location: new URL('https://m3uedit.streamlit.app/') }, isSecureContext: true },
+  location: new URL('about:srcdoc'), navigator: {}, setTimeout, clearTimeout
+};
+vm.runInNewContext(code, ctx);
+setTimeout(() => {
+  process.stdout.write(JSON.stringify({ events, message: node('pst').textContent }));
+}, 20);
+"""
+    proc = subprocess.run(
+        [node, "-e", probe], input=script_body, text=True, capture_output=True, check=True
+    )
+    result = json.loads(proc.stdout)
+    assert result["events"] == ["attach", "load", "play", "off", "unload", "detach", "destroy"]
+    assert "Oynatılamadı" in result["message"]
+    assert "tıklayın" not in result["message"]
