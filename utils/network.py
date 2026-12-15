@@ -259,6 +259,22 @@ def _encode_multipart(
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 
+def _read_http_error_detail(exc: urllib.error.HTTPError) -> str:
+    """Return a short, non-HTML error reason from an HTTPError body if present."""
+    try:
+        raw = exc.read(512)
+    except Exception:
+        return ""
+    if not raw:
+        return ""
+    text = " ".join(raw.decode("utf-8", errors="replace").split())
+    if not text or len(text) > 160 or "<" in text or ">" in text:
+        return ""
+    if "http://" in text.lower() or "https://" in text.lower():
+        return ""
+    return text
+
+
 def create_m3u_link(
     m3u_content: str,
     *,
@@ -333,18 +349,20 @@ def create_m3u_link(
                     "Lütfen pastes.dev veya catbox.moe servisini seçin."
                 )
     except urllib.error.HTTPError as exc:
+        detail = _read_http_error_detail(exc)
         exc.close()
+        suffix = f": {detail}" if detail else ""
         if exc.code == 413:
             raise ValueError(
-                f"Liste boyutu {service} servisinin kabul ettiği sınırı aşıyor (HTTP 413)."
+                f"Liste boyutu {service} servisinin kabul ettiği sınırı aşıyor (HTTP 413{suffix})."
             ) from exc
         if exc.code in (429, 503):
             raise OSError(
-                f"{service} servisi şu anda yoğun veya hız sınırına takıldı (HTTP {exc.code}). "
+                f"{service} servisi şu anda yoğun veya hız sınırına takıldı (HTTP {exc.code}{suffix}). "
                 "Farklı bir paylaşım servisi seçip tekrar deneyin."
             ) from exc
         raise OSError(
-            f"{service} servisi isteği reddetti (HTTP {exc.code}). "
+            f"{service} servisi isteği reddetti (HTTP {exc.code}{suffix}). "
             "Farklı bir paylaşım servisi seçip tekrar deneyin."
         ) from exc
     except urllib.error.URLError as exc:

@@ -333,3 +333,33 @@ def test_create_m3u_link_reports_tls_and_timeout_clearly():
             network.create_m3u_link(
                 "#EXTM3U\n", user_agent="Test", service="catbox.moe", consent=True
             )
+
+
+def test_create_m3u_link_includes_safe_plain_http_error_detail_and_ignores_html():
+    import urllib.error
+
+    plain_err = urllib.error.HTTPError(
+        "https://catbox.moe/user/api.php",
+        412,
+        "Precondition Failed",
+        {},
+        io.BytesIO(b"IP blocked"),
+    )
+    with patch.object(network, "open_url", side_effect=plain_err):
+        with pytest.raises(OSError, match=r"HTTP 412: IP blocked"):
+            network.create_m3u_link(
+                "#EXTM3U\n", user_agent="Test", service="catbox.moe", consent=True
+            )
+
+    html_err = urllib.error.HTTPError(
+        "https://catbox.moe/user/api.php",
+        412,
+        "Precondition Failed",
+        {},
+        io.BytesIO(b"<html><body>412 Precondition Failed</body></html>"),
+    )
+    with patch.object(network, "open_url", side_effect=html_err):
+        with pytest.raises(OSError, match=r"HTTP 412\)"):
+            network.create_m3u_link(
+                "#EXTM3U\n", user_agent="Test", service="catbox.moe", consent=True
+            )
