@@ -66,11 +66,21 @@ git push origin feature/yeni-ozellik
 - `test:` - Test ekleme
 - `chore:` - Bakım işleri
 
+## Geliştirme Ortamı
+
+```bash
+pip install -e ".[dev]"
+pre-commit install   # her commit öncesi ruff ve temel dosya kontrolleri
+```
+
+`main` dalına doğrudan push yerine branch + Pull Request akışı önerilir; CI (lint, test,
+coverage, wheel build) geçmeden birleştirmeyin.
+
 ## Test
 
 Değişikliklerinizi test edin:
 ```bash
-python -m pytest
+python -m pytest --cov
 python -m ruff check app.py bootstrap.py setup.py src utils ui static tests
 python -m ruff format --check app.py bootstrap.py setup.py src utils ui static tests
 streamlit run app.py

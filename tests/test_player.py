@@ -58,7 +58,7 @@ def execute_player(html, *, page="https://m3uedit.streamlit.app/", referrer=None
 
 
 @pytest.mark.parametrize(
-    "url,engine",
+    ("url", "engine"),
     [
         ("https://provider.example/play/live.php?id=454&extension=ts&play_token=test", "MPEGTS"),
         ("https://provider.example/live.ts?play_token=m3u8", "MPEGTS"),
@@ -267,7 +267,13 @@ setTimeout(() => {
 }, 20);
 """
     proc = subprocess.run(
-        [node, "-e", probe], input=script_body, text=True, capture_output=True, check=True
+        [node, "-e", probe],
+        input=script_body,
+        text=True,
+        encoding="utf-8",
+        capture_output=True,
+        check=True,
+        timeout=10,
     )
     result = json.loads(proc.stdout)
     assert result["events"] == ["attach", "load", "play", "off", "unload", "detach", "destroy"]

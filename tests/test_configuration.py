@@ -39,3 +39,16 @@ def test_entrypoint_and_assets_are_found_outside_project_directory(tmp_path, mon
     assert path.name == "app.py"
     assert path.is_file()
     assert (path.parent / "static" / "styles.css").is_file()
+
+
+def test_requirements_txt_matches_pyproject_dependencies():
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parent.parent
+    declared = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "dependencies"
+    ]
+    lines = (root / "requirements.txt").read_text(encoding="utf-8").splitlines()
+    pinned = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
+    assert sorted(pinned) == sorted(declared)

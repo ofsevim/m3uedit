@@ -56,6 +56,6 @@ jobs:
           python -m ruff check app.py bootstrap.py setup.py src utils ui static tests
           python -m ruff format --check app.py bootstrap.py setup.py src utils ui static tests
       - name: Offline unit and integration tests
-        run: python -m pytest
+        run: python -m pytest --cov --cov-report=term
       - name: Build wheel
         run: python -m build --wheel

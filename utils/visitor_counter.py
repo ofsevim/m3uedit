@@ -33,7 +33,7 @@ class VisitorCounter:
         if os.path.isabs(filename):
             return filename
         # Yazılabilir geçici dizin bul (Linux /tmp, TMPDIR veya Windows temp dizini)
-        candidates = ["/tmp", os.environ.get("TMPDIR", ""), tempfile.gettempdir()]
+        candidates = ["/tmp", os.environ.get("TMPDIR", ""), tempfile.gettempdir()]  # noqa: S108
         for d in candidates:
             if d and os.path.isdir(d):
                 try:
@@ -62,7 +62,7 @@ class VisitorCounter:
     def _load_data_lockless(self):
         """Kilit olmadan sayaç verisini yükle (sadece dahili kullanım)."""
         try:
-            with open(self.counter_file, "r", encoding="utf-8") as f:
+            with open(self.counter_file, encoding="utf-8") as f:
                 data = json.load(f)
         except (json.JSONDecodeError, OSError) as e:
             logger.error(f"Veri yükleme hatası: {e}", exc_info=True)
@@ -98,8 +98,17 @@ class VisitorCounter:
             save_data["recent_sessions"] = sessions[-MAX_TRACKED_SESSIONS:]
             save_data.pop("unique_sessions", None)
 
-            with open(self.counter_file, "w", encoding="utf-8") as f:
-                json.dump(save_data, f, indent=2, ensure_ascii=False)
+            # Write to a sibling temp file and atomically replace, so a crash or full disk
+            # never leaves a truncated counter file (and concurrent processes see whole files).
+            directory = os.path.dirname(os.path.abspath(self.counter_file))
+            fd, staged = tempfile.mkstemp(prefix=".vc-", suffix=".json", dir=directory)
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as f:
+                    json.dump(save_data, f, indent=2, ensure_ascii=False)
+                os.replace(staged, self.counter_file)
+            finally:
+                if os.path.exists(staged):
+                    os.unlink(staged)
         except OSError as e:
             logger.error(f"Veri kaydetme hatası: {e}", exc_info=True)
 

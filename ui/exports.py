@@ -1,13 +1,11 @@
 """On-demand downloads and explicit local/cloud sharing."""
 
-import hashlib
-import pickle
 import socket
 
 import streamlit as st
 
 from utils import config, network
-from utils.exports import make_export
+from utils.exports import export_fingerprint, make_export
 from utils.parser import convert_df_to_m3u, convert_df_to_proxied_m3u
 
 
@@ -27,7 +25,9 @@ def render_exports(visible, get_proxy_server):
         st.markdown("#### 📥 Dosya İndir")
         formats = ["M3U", "M3U8", "CSV", "JSON", "TXT", "VPN Köprüsü M3U"]
         format_name = st.selectbox("Dosya formatı", formats, key="export_format")
-        fingerprint = hashlib.sha256(pickle.dumps((frame, format_name))).hexdigest()
+        fingerprint = export_fingerprint(
+            frame, format_name, st.session_state.get("edit_revision", 0)
+        )
         if st.button("📦 Dosyayı Hazırla", width="stretch", type="primary"):
             try:
                 base = None

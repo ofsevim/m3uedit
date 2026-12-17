@@ -50,6 +50,8 @@ Thumbs.db
 # Test
 .pytest_cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 
 # Visitor Counter Data

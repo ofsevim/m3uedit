@@ -1,5 +1,6 @@
 """Channel editor and health-check view."""
 
+import hashlib
 import time
 
 import pandas as pd
@@ -14,7 +15,7 @@ from utils.config import (
     USER_AGENT_PROFILES,
 )
 from utils.parser import batch_check_health, detect_type
-from utils.playlist import CHANNEL_ID, ensure_columns, merge_visible_edits
+from utils.playlist import CHANNEL_ID, apply_statuses, ensure_columns, merge_visible_edits
 from utils.security import validate_url
 
 
@@ -119,8 +120,7 @@ def render_editor(df_display, selected_groups=None, selected_types=None, selecte
         )
 
         elapsed = round(time.time() - start_time, 1)
-        for ch_id, res in zip(target_ids, results, strict=True):
-            st.session_state.data.loc[st.session_state.data[CHANNEL_ID] == ch_id, "Durum"] = res
+        st.session_state.data = apply_statuses(st.session_state.data, target_ids, results)
 
         aktif = sum(1 for r in results if "✅" in r)
         vpn_cnt = sum(1 for r in results if "🌍" in r)
@@ -230,10 +230,11 @@ def render_editor(df_display, selected_groups=None, selected_types=None, selecte
         height=min(TABLE_HEIGHT, max(220, (len(table_df) + 2) * 35 + 3)),
         num_rows="dynamic",
         disabled=[CHANNEL_ID, "Durum", "Tür"],
+        # Hash the visible IDs: a raw tuple makes a huge widget key for large playlists.
         key="channel_data_editor_"
         + str(st.session_state.get("edit_revision", 0))
         + "_"
-        + str(tuple(df_display[CHANNEL_ID])),
+        + hashlib.sha256("\0".join(df_display[CHANNEL_ID]).encode("utf-8")).hexdigest()[:16],
         column_config={
             CHANNEL_ID: None,
             "URL": st.column_config.TextColumn("URL", width="large"),

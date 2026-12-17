@@ -1,15 +1,7 @@
-# M3U Editör Pro - Gereksinimler
+# M3U Editör Pro - runtime requirements (Streamlit Community Cloud installs this file).
+# Keep in sync with [project].dependencies in pyproject.toml; tests enforce it.
+# Development tools: pip install -e ".[dev]"
 
-# Web Framework
 streamlit>=1.52.0,<2.0.0
-
-# Veri İşleme
 pandas>=2.0.0,<3.0.0
-
-# HTTP İstekleri (Python built-in urllib kullanılıyor)
-# requests - opsiyonel, urllib yeterli
-
-# Geliştirme Araçları (opsiyonel)
-# pytest>=7.4.0
-# black>=23.0.0
-# flake8>=6.0.0
+packaging>=20.0

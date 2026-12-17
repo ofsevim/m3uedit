@@ -1,6 +1,7 @@
 """Authenticated streaming gateway with isolated per-session state."""
 
 import atexit
+import contextlib
 import errno
 import http.server
 import ipaddress
@@ -66,7 +67,7 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
             return False
         if parsed.hostname in ("localhost", "127.0.0.1", "::1"):
             return True
-        if config.PROXY_BIND_HOST == "0.0.0.0":
+        if config.PROXY_BIND_HOST == "0.0.0.0":  # noqa: S104 - opt-in LAN sharing mode
             try:
                 addr = ipaddress.ip_address(parsed.hostname)
             except ValueError:
@@ -99,7 +100,11 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
             self._error(414)
             return None
         parsed = urllib.parse.urlsplit(self.path)
-        query = urllib.parse.parse_qs(parsed.query, max_num_fields=10)
+        try:
+            query = urllib.parse.parse_qs(parsed.query, max_num_fields=10)
+        except ValueError:
+            self._error(400)
+            return None
         token = query.get("token", [""])[0]
         with _gateway_lock:
             instance = self.server.sessions.get(token)
@@ -248,13 +253,20 @@ class ProxyHandler(http.server.BaseHTTPRequestHandler):
         validate_url(resolved)
         return resolved
 
+    def _rewrite_attribute_uri(self, match, base_url):
+        # DRM key systems (skd://) and inline data: URIs are not fetchable through the proxy.
+        scheme = urllib.parse.urlsplit(match[2]).scheme.lower()
+        if scheme and scheme not in ("http", "https"):
+            return match[0]
+        return match[1] + self._make_proxy_url(self._resolve_url(base_url, match[2])) + match[3]
+
     def rewrite_m3u8(self, content, base_url):
         lines = []
         for line in content.decode("utf-8-sig", errors="replace").splitlines():
             line = line.strip()
             if line.startswith("#"):
                 line = self._uri_re.sub(
-                    lambda m: m[1] + self._make_proxy_url(self._resolve_url(base_url, m[2])) + m[3],
+                    lambda m: self._rewrite_attribute_uri(m, base_url),
                     line,
                 )
             elif line:
@@ -334,10 +346,9 @@ class LocalProxyServer:
             self.directory.cleanup()
 
     def __del__(self):
-        try:
+        # Finalizers must never raise; interpreter shutdown may have torn down globals.
+        with contextlib.suppress(Exception):
             self.stop()
-        except Exception:
-            pass
 
     def endpoint_url(self, path, *, host="127.0.0.1", public=False):
         base = (

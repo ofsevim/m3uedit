@@ -56,6 +56,16 @@ def import_playlist(source, *, only_tr=False) -> pd.DataFrame:
     return frame
 
 
+def apply_statuses(frame: pd.DataFrame, ids: list[str], statuses: list[str]) -> pd.DataFrame:
+    """Return a copy with health results applied by channel ID in one vectorized pass."""
+    if len(ids) != len(statuses):
+        raise ValueError("Kanal ve sonuç sayısı eşleşmiyor.")
+    result = frame.copy()
+    updates = result[CHANNEL_ID].map(dict(zip(ids, statuses, strict=True)))
+    result["Durum"] = updates.where(updates.notna(), result["Durum"])
+    return result
+
+
 def merge_visible_edits(
     original: pd.DataFrame, visible_ids: list[str], edited: pd.DataFrame
 ) -> pd.DataFrame:

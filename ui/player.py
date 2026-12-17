@@ -94,9 +94,11 @@ def render_player(df_display, get_proxy_server):
             with b_stop:
                 st.button("⏹ Durdur", width="stretch", on_click=_stop_player)
             with b_dl:
-                single_m3u = convert_df_to_m3u(
-                    st.session_state.data[st.session_state.data["URL"] == pc["url"]].head(1)
-                )
+                data = st.session_state.data
+                match = data[data[CHANNEL_ID] == pc.get("id")] if pc.get("id") else data.iloc[0:0]
+                if match.empty:
+                    match = data[data["URL"] == pc["url"]]
+                single_m3u = convert_df_to_m3u(match.head(1))
                 st.download_button(
                     "📥 İndir",
                     data=single_m3u,

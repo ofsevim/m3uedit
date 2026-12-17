@@ -37,8 +37,10 @@ def render_live_player(
     h = str(int(height))
 
     return f"""
-    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet" />
-    <link href="https://unpkg.com/@videojs/themes@1.0.1/dist/city/index.css" rel="stylesheet">
+    <link href="https://vjs.zencdn.net/8.10.0/video-js.css" rel="stylesheet"
+          integrity="sha384-6LeG/ONVwTyNrI1eNFYoIcUrglv6y7o8hvl3DB8Qd4K2/wD8niobYgHS3RJSO7uL" crossorigin="anonymous" />
+    <link href="https://unpkg.com/@videojs/themes@1.0.1/dist/city/index.css" rel="stylesheet"
+          integrity="sha384-V2xseSUONgtzbJmbRE6AcZKgNzg/ETLSoDR2d2Ix5LHhx4y+Nm92INutIlYvnPy0" crossorigin="anonymous" />
     <style>
         .player-wrap {{
             position: relative; width: 100%; height: {h}px; background: #000;
@@ -74,9 +76,12 @@ def render_live_player(
         <div id="ps"><div class="box" id="psb"><div id="pst">⏳ Başlatılıyor...</div><div id="ps-actions"></div></div></div>
     </div>
 
-    <script src="https://vjs.zencdn.net/8.10.0/video.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7"></script>
-    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
+    <script src="https://vjs.zencdn.net/8.10.0/video.min.js"
+            integrity="sha384-KUwosImoEnKt2Q36Bs3MxeOh0vghQarvecyjG6yVFknPMBxWK1YB0/gqXVWFgzsj" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.7/dist/hls.min.js"
+            integrity="sha384-1B+J55elPxu+trIhW7QThjZg3evX8C5P6zjB82Xnn46RKPAXpL+vkanRSjCidsJv" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"
+            integrity="sha384-gWBszQzp4KdKY3PNUrFbTuvAcChcUSMKpSrt/OjDS3qe16Ef4OZSfP5E/+KcPueP" crossorigin="anonymous"></script>
 
     <script>
     (function(){{

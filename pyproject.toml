@@ -32,7 +32,9 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0.0,<10.0.0",
+    "pytest-cov>=6.0.0,<8.0.0",
     "ruff>=0.12.0,<1.0.0",
+    "pre-commit>=3.5.0,<5.0.0",
 ]
 
 [project.urls]
@@ -47,6 +49,16 @@ python_files = ["test_*.py"]
 python_classes = ["Test*"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+
+[tool.coverage.run]
+source = ["utils", "ui"]
+branch = false
+
+[tool.coverage.report]
+# Streamlit UI flows are partly exercised through AppTest; keep the floor just below today's 81%.
+fail_under = 78
+skip_covered = true
+show_missing = true
 
 [project.scripts]
 m3uedit = "utils.launcher:main"
@@ -69,8 +81,16 @@ target-version = "py311"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F", "I"]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "SIM", "C4", "PT", "S"]
+ignore = [
+    "S310",  # urllib opens only URLs validated by utils.security (scheme, address, redirects).
+    "SIM117",  # Nested Streamlit layout contexts read more clearly than one combined `with`.
+]
 
 [tool.ruff.lint.per-file-ignores]
 "app.py" = ["E402"]
 "src/app.py" = ["E402"]
+# PT011: many tests assert the error type of validation failures with Turkish messages.
+"tests/**" = ["S101", "S104", "S108", "S603", "PT011"]
+"bootstrap.py" = ["S603"]
+"utils/launcher.py" = ["S603"]

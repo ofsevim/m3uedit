@@ -59,7 +59,8 @@ REQUEST_TIMEOUT = int(os.environ.get("REQUEST_TIMEOUT", "30"))
 # ⚠️ Güvenlik riski: Sadece güvendiğiniz kaynaklar için True yapın
 DISABLE_SSL_VERIFY = not env_bool("ENABLE_SSL_VERIFY", True)
 ALLOW_PRIVATE_NETWORKS = env_bool("ALLOW_PRIVATE_NETWORKS", False)
-PROXY_BIND_HOST = "0.0.0.0" if env_bool("ENABLE_LAN_SHARING", False) else "127.0.0.1"
+# Binding every interface is the explicit ENABLE_LAN_SHARING opt-in for Smart TV playback.
+PROXY_BIND_HOST = "0.0.0.0" if env_bool("ENABLE_LAN_SHARING", False) else "127.0.0.1"  # noqa: S104
 PROXY_PUBLIC_BASE_URL = os.environ.get("PROXY_PUBLIC_BASE_URL", "").rstrip("/")
 # Optional HTTPS playback relay explicitly configured for this deployment; local gateways stay local.
 PLAYER_CLOUD_PROXY_URL = os.environ.get("PLAYER_CLOUD_PROXY_URL", "").strip()

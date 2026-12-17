@@ -1,9 +1,12 @@
+import contextlib
 import os
 import tempfile
 import threading
 import urllib.error
 import urllib.parse
 import urllib.request
+
+import pytest
 
 from utils.proxy_server import LocalProxyServer
 from utils.visitor_counter import VisitorCounter
@@ -41,10 +44,8 @@ def test_visitor_counter_thread_safety():
         assert stats["unique_visitors"] == num_threads * increments_per_thread
     finally:
         if os.path.exists(tmp_name):
-            try:
+            with contextlib.suppress(OSError):
                 os.remove(tmp_name)
-            except OSError:
-                pass
 
 
 def test_proxy_server_e2e_and_security(http_source):
@@ -52,12 +53,10 @@ def test_proxy_server_e2e_and_security(http_source):
     proxy.start()
     try:
         for url in ["file:///etc/passwd", "ftp://example.com/file", "gopher://example.com"]:
-            try:
+            with pytest.raises(urllib.error.HTTPError) as error:
                 urllib.request.urlopen(proxy.get_proxy_url(url), timeout=3)
-                assert False, "Unsafe scheme accepted"
-            except urllib.error.HTTPError as exc:
-                assert exc.code == 400
-                exc.close()
+            assert error.value.code == 400
+            error.value.close()
         base, requests = http_source
         with urllib.request.urlopen(
             proxy.get_proxy_url(base + "/stream.ts"), timeout=3
@@ -77,12 +76,10 @@ def test_proxy_server_local_playlist():
     try:
         # 1. Henüz liste set edilmemişken 404 döndüğünü doğrula
         playlist_url = proxy.endpoint_url("playlist.m3u")
-        try:
-            with urllib.request.urlopen(playlist_url, timeout=3):
-                assert False, "Çalma listesi set edilmemişken 404 dönmeliydi."
-        except urllib.error.HTTPError as e:
-            assert e.code == 404
-            e.close()
+        with pytest.raises(urllib.error.HTTPError) as error:
+            urllib.request.urlopen(playlist_url, timeout=3)
+        assert error.value.code == 404
+        error.value.close()
 
         # 2. Liste set edildikten sonra 200 döndüğünü ve içeriğin doğruluğunu doğrula
         sample_m3u = "#EXTM3U\n#EXTINF:-1,Test Kanal\nhttp://example.com/test.ts"

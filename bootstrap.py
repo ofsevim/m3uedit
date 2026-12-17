@@ -11,7 +11,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="M3U Editör kurulum ve başlatma")
     parser.add_argument("--check", action="store_true")
     options, extra = parser.parse_known_args(argv)
-    if sys.version_info < (3, 11):
+    # bootstrap.py may be started by an older system Python before the venv exists.
+    if sys.version_info < (3, 11):  # noqa: UP036
         parser.error("Python 3.11 veya üstü gerekli.")
     root = Path(__file__).resolve().parent
     environment = next(

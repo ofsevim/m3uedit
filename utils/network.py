@@ -1,5 +1,6 @@
 """Bounded downloads with consistent TLS, redirect and address policies."""
 
+import contextlib
 import functools
 import http.client
 import json
@@ -168,10 +169,8 @@ def read_bounded(response, max_bytes: int, *, deadline_seconds: float = 30) -> b
         # Shutdown wakes that read even if individual bytes never hit its socket timeout.
         # Windows timers can fire just before monotonic() reaches the deadline.
         deadline_interrupted.set()
-        try:
+        with contextlib.suppress(OSError):
             sock.shutdown(socket.SHUT_RDWR)
-        except OSError:
-            pass
 
     timer = threading.Timer(max(0, deadline_seconds), interrupt) if sock else None
     if timer:
@@ -244,18 +243,18 @@ def _encode_multipart(
         parts.append(
             f"--{boundary}\r\n"
             f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
-            f"{value}\r\n".encode("utf-8")
+            f"{value}\r\n".encode()
         )
     if file_field is not None:
         field_name, filename, content, content_type = file_field
         parts.append(
             f"--{boundary}\r\n"
             f'Content-Disposition: form-data; name="{field_name}"; filename="{filename}"\r\n'
-            f"Content-Type: {content_type}\r\n\r\n".encode("utf-8")
+            f"Content-Type: {content_type}\r\n\r\n".encode()
             + content
             + b"\r\n"
         )
-    parts.append(f"--{boundary}--\r\n".encode("utf-8"))
+    parts.append(f"--{boundary}--\r\n".encode())
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
 
 

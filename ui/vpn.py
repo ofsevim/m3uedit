@@ -1,5 +1,7 @@
 """Validated session-specific upstream settings."""
 
+import contextlib
+
 import streamlit as st
 
 from utils.config import PLAYER_CLOUD_PROXY_URL, USER_AGENT, USER_AGENT_PROFILES
@@ -27,10 +29,8 @@ def _apply_network_settings(get_proxy_server):
 def _sync_network_settings(get_proxy_server):
     # Widget callbacks run before the player rerenders. Invalid input is reported
     # in the settings view and does not replace the last validated configuration.
-    try:
+    with contextlib.suppress(ValueError):
         _apply_network_settings(get_proxy_server)
-    except ValueError:
-        pass
 
 
 def render_vpn(df_display, get_proxy_server):

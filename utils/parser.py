@@ -2,11 +2,10 @@ import concurrent.futures
 import http.client
 import logging
 import re
-import socket
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Callable, Dict, Iterable, List, Optional
+from collections.abc import Callable, Iterable
 
 import pandas as pd
 
@@ -53,7 +52,7 @@ def detect_type(url: str) -> str:
     return "Diğer"
 
 
-def parse_m3u_lines(iterator: Iterable) -> List[Dict]:
+def parse_m3u_lines(iterator: Iterable) -> list[dict]:
     """Preserve playlist headers, attributes and per-channel player directives."""
     channels, current, header = [], None, "#EXTM3U"
     global_directives = []
@@ -117,8 +116,8 @@ def parse_m3u_lines(iterator: Iterable) -> List[Dict]:
 
 
 def filter_channels(
-    channels: List[Dict[str, str]], only_tr: bool = False, keyword: str = "", group_filter: str = ""
-) -> List[Dict[str, str]]:
+    channels: list[dict[str, str]], only_tr: bool = False, keyword: str = "", group_filter: str = ""
+) -> list[dict[str, str]]:
     """Kanal listesini verilen kriterlere göre filtreler.
 
     Args:
@@ -130,7 +129,7 @@ def filter_channels(
     Returns:
         Filtrelenmiş kanal listesi
     """
-    result: List[Dict[str, str]] = channels
+    result: list[dict[str, str]] = channels
     if only_tr:
         result = [
             ch
@@ -152,9 +151,9 @@ def filter_channels(
 def _check_single_url(
     url: str,
     timeout: float = 3.0,
-    user_agent: Optional[str] = None,
-    proxy_url: Optional[str] = None,
-    headers: Optional[Dict[str, str]] = None,
+    user_agent: str | None = None,
+    proxy_url: str | None = None,
+    headers: dict[str, str] | None = None,
 ) -> str:
     """
     Tek URL'yi mümkün olan en hızlı şekilde kontrol eder.
@@ -227,13 +226,7 @@ def _check_single_url(
             return "🔑 Yetki Gerekli"
         else:
             return f"⚠️ HTTP {e.code}"
-    except (
-        urllib.error.URLError,
-        http.client.HTTPException,
-        socket.timeout,
-        TimeoutError,
-        OSError,
-    ):
+    except (urllib.error.URLError, http.client.HTTPException, TimeoutError, OSError):
         # HEAD başarısız → GET deneyelim
         pass
 
@@ -261,7 +254,7 @@ def _check_single_url(
         if e.code in (403, 451):
             return "🌍 VPN Gerekebilir"
         return f"⚠️ HTTP {e.code}"
-    except (socket.timeout, TimeoutError):
+    except TimeoutError:
         return "⏱️ Zaman Aşımı"
     except (urllib.error.URLError, OSError) as e:
         reason = str(getattr(e, "reason", e))
@@ -273,14 +266,14 @@ def _check_single_url(
 
 
 def batch_check_health(
-    urls: List[str],
+    urls: list[str],
     max_workers: int = 50,
     timeout: float = 3.0,
-    user_agent: Optional[str] = None,
-    proxy_url: Optional[str] = None,
-    headers: Optional[Dict[str, str]] = None,
-    progress_callback: Optional[Callable[[int, int], None]] = None,
-) -> List[str]:
+    user_agent: str | None = None,
+    proxy_url: str | None = None,
+    headers: dict[str, str] | None = None,
+    progress_callback: Callable[[int, int], None] | None = None,
+) -> list[str]:
     """
     URL listesini paralel olarak kontrol eder.
     """

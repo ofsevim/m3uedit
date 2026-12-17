@@ -10,6 +10,11 @@
 - Keep imports in the main area, show the sidebar only for loaded playlist filters, and collapse playlist replacement controls.
 - Connect remote HTTPS playback to configurable `PLAYER_CLOUD_PROXY_URL` relay (opt-out supported).
 - Fix case-sensitive HTTPS->HTTP redirect check, onboarding TR file toggle & referer forwarding, editor health-check ID targeting, inline add validation without stopping tabs, LogoURL editing, MPEG-TS autoplay recovery, player retry without reloading `srcdoc`, LAN CORS/host detection, and cross-platform VisitorCounter temp path.
+- Keep non-HTTP HLS key URIs (`skd://`, `data:`) intact instead of rejecting the whole manifest; answer malformed proxy `OPTIONS` requests with 400.
+- Write the visitor counter atomically; apply health-check results in one vectorized pass; hash the editor widget key and export cache key instead of embedding/pickling the whole playlist on every rerun.
+- Single-channel download in the player matches the selected channel ID instead of the first row with the same URL.
+- [SECURITY] Pin player CDN assets with Subresource Integrity (`integrity` + `crossorigin`).
+- Tooling: wider Ruff rule set (bugbear, pyupgrade, simplify, pytest style, bandit), coverage gate in CI, pre-commit hooks, requirements.txt/pyproject consistency test, UTF-8 safe Node test runs on Windows.
 
 ## 2.2.0 — 2026-09-30
 
